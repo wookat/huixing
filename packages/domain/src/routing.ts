@@ -182,11 +182,15 @@ export function evaluateDirectionalLegs(ctx: DerivedContext): DirectionalLegPool
       const priceNorm = 1 - (item.legTotalCny - minCost) / (maxCost - minCost);
       const timeNorm = 1 - (item.doorHours - minHrs) / (maxHrs - minHrs);
       const complianceNorm =
-        item.route.carrierType === "domestic" ? 1 : item.route.carrierType === "mixed" ? 0.65 : 0.2;
+        item.route.carrierType === "domestic" ? 1 : item.route.carrierType === "mixed" ? 0.78 : 0.25;
+      const stopScore =
+        item.route.stops === 0 ? 0.55 : item.route.stops === 1 ? 0.45 : item.route.stops === 2 ? 0.18 : 0.05;
+      const proximityBonus = item.feeder.hoursOw <= 2.5 ? 0.12 : item.feeder.hoursOw <= 4.0 ? 0.05 : 0;
       const safetyNorm =
-        (item.route.stops === 1 ? 0.45 : 0.25) +
-        (item.hasTightTransferWarning ? 0 : 0.35) +
-        (item.route.arrivesCheckinDay ? 0.2 : 0.05);
+        stopScore +
+        proximityBonus +
+        (item.hasTightTransferWarning ? 0 : 0.3) +
+        (item.route.arrivesCheckinDay ? 0.15 : 0.04);
 
       const rankScore =
         priceNorm * w.priceWeight +
@@ -223,7 +227,13 @@ export function evaluateDirectionalLegs(ctx: DerivedContext): DirectionalLegPool
       };
     });
 
-    scored.sort((a, b) => b.rankScore - a.rankScore);
+    if (ctx.priority === "cheapest") {
+      scored.sort((a, b) => a.legTotalCny - b.legTotalCny || a.doorHours - b.doorHours);
+    } else if (ctx.priority === "fastest") {
+      scored.sort((a, b) => a.doorHours - b.doorHours || a.legTotalCny - b.legTotalCny);
+    } else {
+      scored.sort((a, b) => b.rankScore - a.rankScore);
+    }
     return scored;
   };
 

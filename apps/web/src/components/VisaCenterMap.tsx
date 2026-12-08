@@ -275,10 +275,11 @@ export function VisaCenterMap({
       }
     }
 
-    // Plot User Origin Marker (Green highlight)
+    // Plot User Origin Marker (Green highlight; nudge slightly when same-city <2km so pins never overlap)
+    const isNearSelected = Boolean(selectedCenter && selectedCenter.distanceKm <= 2);
     const originIcon = L.divIcon({
       className: "hx-div-icon",
-      html: `<div class="hx-origin-pin">我的位置 · ${escapeHtml(origin.cityZh.replace(/市$/, ""))}</div>`,
+      html: `<div class="hx-origin-pin" style="${isNearSelected ? "transform:translate(-50%,-155%);" : ""}">我的位置 · ${escapeHtml(origin.cityZh.replace(/市$/, ""))}</div>`,
       iconSize: [0, 0],
     });
     L.marker(originPt, { icon: originIcon, zIndexOffset: 950 })
@@ -377,8 +378,15 @@ export function VisaCenterMap({
             <div className="num inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-surface/95 px-3 py-1 text-[11.5px] font-semibold text-brand shadow-[var(--sh-sm)] backdrop-blur-sm">
               <TrainFront className="h-3.5 w-3.5" />
               <span>
-                → {selectedCenter.cityZh}（约 {selectedCenter.distanceKm} km
-                {osrmStats ? ` · 驾车约 ${(osrmStats.mins / 60).toFixed(1)}h` : ` · 高铁约 ${selectedCenter.estHsrHours}h`}）
+                → {selectedCenter.cityZh}（
+                {selectedCenter.distanceKm <= 35
+                  ? `同城约 ${osrmStats ? Math.max(1, Math.round(osrmStats.km)) : Math.max(1, selectedCenter.distanceKm)} km · 地铁/驾车约 ${
+                      osrmStats ? Math.max(8, Math.round(osrmStats.mins)) : Math.max(15, Math.round(selectedCenter.distanceKm * 2.5))
+                    } 分钟`
+                  : osrmStats && osrmStats.mins >= 30
+                    ? `约 ${Math.round(osrmStats.km)} km · 驾车约 ${(osrmStats.mins / 60).toFixed(1)}h / 高铁约 ${selectedCenter.estHsrHours}h`
+                    : `约 ${selectedCenter.distanceKm} km · 高铁约 ${selectedCenter.estHsrHours}h`}
+                ）
               </span>
             </div>
           ) : null}

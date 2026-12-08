@@ -324,7 +324,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       {/* Main Spacious Canvas */}
       <main
         id="main-content"
-        className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip px-4 pt-6 pb-24 sm:px-6 lg:pb-14"
+        className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip px-4 pt-6 pb-24 sm:px-6 lg:pb-20"
       >
         <PageStageTransition transitionKey={pathname} direction={stageDirection}>
           {children}

@@ -5,12 +5,16 @@ import {
   SOCIAL_VIBE_OPTIONS,
   SQUAD_TAG_CATALOG,
   WORKFLOW_MILESTONES,
+  formatSlotSummaryZh,
   rankSquadsForViewer,
   resolveSlotAllocation,
   validateQuotaConfig,
   type MatchableSquad,
   type ViewerMatchContext,
 } from "./matching";
+import { inferContext } from "./inference";
+import { evaluateDirectionalLegs } from "./routing";
+import { UserIntentSchema } from "./schemas";
 import { detectPaymentAbuseText, detectSpamOrBrokerText } from "./verification";
 
 describe("@anchorpass/domain — V4 catalogs, gender quotas & explainable matching engine", () => {
@@ -35,17 +39,34 @@ describe("@anchorpass/domain — V4 catalogs, gender quotas & explainable matchi
     expect(detectPaymentAbuseText("专业代付收取手续费加点换汇").flagged).toBe(true);
   });
 
-  it("validates quota sums, capacity caps (2..8), and service fixed 2-person cap", () => {
+  it("validates unlimited squads (maxMembers=0, any gender), flexible fixed caps (2..100), and service fixed 2-person cap", () => {
+    // Unlimited capacity + any gender
+    expect(
+      validateQuotaConfig({ maxMembers: 0, maleQuota: 0, femaleQuota: 0, anyQuota: 0, postType: "squad" }).ok
+    ).toBe(true);
+    expect(
+      validateQuotaConfig({ maxMembers: 0, maleQuota: 1, femaleQuota: 0, anyQuota: 0, postType: "squad" }).ok
+    ).toBe(false);
+
+    // Fixed capacity up to 100 (no artificial 8-person cap)
     expect(
       validateQuotaConfig({ maxMembers: 4, maleQuota: 2, femaleQuota: 2, anyQuota: 0, postType: "squad" }).ok
     ).toBe(true);
-
     expect(
-      validateQuotaConfig({ maxMembers: 4, maleQuota: 1, femaleQuota: 1, anyQuota: 1, postType: "squad" }).ok
+      validateQuotaConfig({ maxMembers: 12, maleQuota: 0, femaleQuota: 0, anyQuota: 12, postType: "squad" }).ok
+    ).toBe(true);
+    expect(
+      validateQuotaConfig({ maxMembers: 100, maleQuota: 0, femaleQuota: 0, anyQuota: 100, postType: "squad" }).ok
+    ).toBe(true);
+    expect(
+      validateQuotaConfig({ maxMembers: 101, maleQuota: 0, femaleQuota: 0, anyQuota: 101, postType: "squad" }).ok
+    ).toBe(false);
+    expect(
+      validateQuotaConfig({ maxMembers: 1, maleQuota: 0, femaleQuota: 0, anyQuota: 1, postType: "squad" }).ok
     ).toBe(false);
 
     expect(
-      validateQuotaConfig({ maxMembers: 9, maleQuota: 0, femaleQuota: 0, anyQuota: 9, postType: "squad" }).ok
+      validateQuotaConfig({ maxMembers: 4, maleQuota: 1, femaleQuota: 1, anyQuota: 1, postType: "squad" }).ok
     ).toBe(false);
 
     expect(
@@ -55,6 +76,43 @@ describe("@anchorpass/domain — V4 catalogs, gender quotas & explainable matchi
     expect(
       validateQuotaConfig({ maxMembers: 2, maleQuota: 0, femaleQuota: 0, anyQuota: 2, postType: "photo_video" }).ok
     ).toBe(true);
+  });
+
+  it("allocates unlimited any-gender squads unconditionally regardless of headcount or gender", () => {
+    const unlimited = { maxMembers: 0, maleQuota: 0, femaleQuota: 0, anyQuota: 0 };
+    const busy = { M: 8, F: 9, any: 15 };
+    expect(resolveSlotAllocation(unlimited, busy, "M")).toEqual({ ok: true, allocatedSlot: "any" });
+    expect(resolveSlotAllocation(unlimited, busy, "F")).toEqual({ ok: true, allocatedSlot: "any" });
+    expect(resolveSlotAllocation(unlimited, busy, "U")).toEqual({ ok: true, allocatedSlot: "any" });
+    expect(formatSlotSummaryZh(unlimited, { M: 2, F: 3, any: 2 })).toBe("已入 7 人 · 不限人数 · 男女不限");
+  });
+
+  it("strictly sorts flight legs monotonically under cheapest and fastest priorities", () => {
+    const cheapCtx = inferContext(
+      UserIntentSchema.parse({
+        conferenceId: "aaai-2027",
+        departCityCode: "CN-HGH",
+        returnCityCode: "CN-HGH",
+        priority: "cheapest",
+      })
+    );
+    const cheapLegs = evaluateDirectionalLegs(cheapCtx).outboundLegs;
+    for (let i = 1; i < cheapLegs.length; i++) {
+      expect(cheapLegs[i]!.legTotalCny).toBeGreaterThanOrEqual(cheapLegs[i - 1]!.legTotalCny);
+    }
+
+    const fastCtx = inferContext(
+      UserIntentSchema.parse({
+        conferenceId: "aaai-2027",
+        departCityCode: "CN-HGH",
+        returnCityCode: "CN-HGH",
+        priority: "fastest",
+      })
+    );
+    const fastLegs = evaluateDirectionalLegs(fastCtx).outboundLegs;
+    for (let i = 1; i < fastLegs.length; i++) {
+      expect(fastLegs[i]!.doorHours).toBeGreaterThanOrEqual(fastLegs[i - 1]!.doorHours);
+    }
   });
 
   it("allocates gender-specific slots first, falls back to anyQuota, enforces GENDER_REQUIRED & QUOTA_FULL", () => {

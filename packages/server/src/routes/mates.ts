@@ -59,10 +59,16 @@ const createPostBodySchema = z.object({
   openreviewUrl: z.string().max(300).optional(),
   attendingConfirmed: z.boolean().optional().default(false),
   squadTags: z.array(z.string()).max(6).optional(),
-  maxMembers: z.number().int().min(2).max(8).optional(),
-  maleQuota: z.number().int().min(0).max(8).optional(),
-  femaleQuota: z.number().int().min(0).max(8).optional(),
-  anyQuota: z.number().int().min(0).max(8).optional(),
+  maxMembers: z
+    .number()
+    .int()
+    .refine((n) => n === 0 || (n >= 2 && n <= 100), {
+      message: "人数上限须为 0（不限人数）或 2–100 之间的整数",
+    })
+    .optional(),
+  maleQuota: z.number().int().min(0).max(100).optional(),
+  femaleQuota: z.number().int().min(0).max(100).optional(),
+  anyQuota: z.number().int().min(0).max(100).optional(),
   joinMode: z.enum(["approval_required", "instant_if_eligible"]).optional(),
   authorPerks: z.array(z.string()).max(16).optional(),
   wantedPerks: z.array(z.string()).max(16).optional(),

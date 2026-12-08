@@ -28,19 +28,25 @@ const VIBE_MAP = new Map<string, string>(SOCIAL_VIBE_OPTIONS.map((v) => [v.id, v
 
 interface SquadCardProps {
   item: MateCardItem;
+  demoScenarioTagZh?: string;
   onJoinOrApply: (item: MateCardItem) => void;
   onOpenChat: (postId: string) => void;
   onReport: (item: MateCardItem) => void;
   onDeleteOwn?: (item: MateCardItem) => void;
+  onPreviewDemo?: (item: MateCardItem) => void;
+  onCloneDemo?: (item: MateCardItem) => void;
   busy?: boolean;
 }
 
 export function SquadCard({
   item,
+  demoScenarioTagZh,
   onJoinOrApply,
   onOpenChat,
   onReport,
   onDeleteOwn,
+  onPreviewDemo,
+  onCloneDemo,
   busy = false,
 }: SquadCardProps) {
   const isService = item.channel === "mutual_aid";
@@ -48,6 +54,7 @@ export function SquadCard({
   const isOpen = status === "open";
   const isFull = status === "full";
   const isPaused = status === "paused";
+  const isUnlimited = !isService && item.maxMembers === 0;
   const slotEligible = item.slotEligible !== false && isOpen;
   const joinMode = item.joinMode ?? "approval_required";
   const reasons = (item.matchReasonsZh ?? []).slice(0, 3);
@@ -57,19 +64,30 @@ export function SquadCard({
   const members = item.memberSummaries ?? [];
   const slotLabel =
     item.slotSummaryZh ||
-    `${item.filledCount ?? 1}/${item.maxMembers ?? 2}${isFull ? " · 已满员" : ""}`;
+    (isUnlimited
+      ? `已入 ${item.filledCount ?? 1} 人 · 不限人数 · 男女不限`
+      : `${item.filledCount ?? 1}/${item.maxMembers ?? 2}${isFull ? " · 已满员" : ""}`);
 
   return (
     <article
       className={cn(
         "flex flex-col justify-between gap-3.5 rounded-2xl border bg-surface p-4 shadow-[var(--sh-sm)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--sh-md)] sm:p-5",
-        item.isRecommended && isOpen ? "border-brand/40 ring-1 ring-brand/15" : "border-line"
+        item.isDemo
+          ? "border-dashed border-line-strong/90 bg-surface/95"
+          : item.isRecommended && isOpen
+            ? "border-brand/40 ring-1 ring-brand/15"
+            : "border-line"
       )}
     >
       <div className="flex flex-col gap-3">
         {/* Top Row: Tags / Service Type + Live Slot Pill */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
+            {item.isDemo ? (
+              <span className="rounded-full border border-line-strong bg-subtle px-2 py-0.5 text-[11px] font-bold text-ink-2">
+                {demoScenarioTagZh ? `示范案例 · ${demoScenarioTagZh}` : "示范案例"}
+              </span>
+            ) : null}
             {isService ? (
               <>
                 <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11.5px] font-bold text-brand">
@@ -127,15 +145,23 @@ export function SquadCard({
           <span
             className={cn(
               "num inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold",
-              isOpen
-                ? "bg-subtle text-ink"
-                : isFull
-                  ? "bg-warn-bg text-warn-ink"
-                  : "bg-subtle text-ink-3"
+              isUnlimited && isOpen
+                ? "bg-ok-bg text-ok"
+                : isOpen
+                  ? "bg-subtle text-ink"
+                  : isFull
+                    ? "bg-warn-bg text-warn-ink"
+                    : "bg-subtle text-ink-3"
             )}
           >
             <Users className="h-3 w-3" />
-            <span>{isPaused ? `${item.filledCount ?? 1}/${item.maxMembers ?? 2} · 暂停招募` : slotLabel}</span>
+            <span>
+              {isPaused
+                ? isUnlimited
+                  ? `已入 ${item.filledCount ?? 1} 人 · 暂停招募`
+                  : `${item.filledCount ?? 1}/${item.maxMembers ?? 2} · 暂停招募`
+                : slotLabel}
+            </span>
           </span>
         </div>
 
@@ -253,6 +279,9 @@ export function SquadCard({
       {/* Footer CTA Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex items-center gap-1.5">
+          {item.isDemo ? (
+            <span className="text-[11.5px] text-ink-3">模拟演示卡片 · 支持直接查看群聊示例</span>
+          ) : null}
           {!item.isOwner && !item.isDemo ? (
             <button
               type="button"
@@ -276,8 +305,32 @@ export function SquadCard({
           ) : null}
         </div>
 
-        <div>
-          {item.viewerIsMember && !item.isDemo ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {item.isDemo ? (
+            <>
+              {onPreviewDemo ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => onPreviewDemo(item)}
+                  className="min-h-[38px] px-3"
+                >
+                  查看案例详情
+                </Button>
+              ) : null}
+              {onCloneDemo ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onCloneDemo(item)}
+                  className="min-h-[38px] px-3.5"
+                >
+                  照此发起同款
+                </Button>
+              ) : null}
+            </>
+          ) : item.viewerIsMember ? (
             <Button
               type="button"
               size="sm"

@@ -32,6 +32,7 @@ interface VenueHotelsMapProps {
   selectedHotelId: string;
   onSelectHotel: (hotelId: string) => void;
   splitRoom: boolean;
+  roommatesCount?: number;
   className?: string;
 }
 
@@ -49,8 +50,10 @@ export function VenueHotelsMap({
   selectedHotelId,
   onSelectHotel,
   splitRoom,
+  roommatesCount,
   className,
 }: VenueHotelsMapProps) {
+  const effectiveDivisor = Math.max(1, roommatesCount ?? (splitRoom ? 2 : 1));
   const { resolvedTheme } = useTheme();
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const leafletRef = useRef<{
@@ -240,7 +243,7 @@ export function VenueHotelsMap({
       const pt = toPt(h.lat, h.lng);
       bounds.push(pt);
       const isSelected = h.id === selectedHotelId;
-      const shownCny = splitRoom ? Math.round(h.nightlyCny / 2) : h.nightlyCny;
+      const shownCny = Math.round(h.nightlyCny / effectiveDivisor);
       const html = `<button type="button" class="hx-price-bubble" data-active="${isSelected}" data-over="${!h.isWithinCap}" aria-label="${escapeHtml(h.name)}"><span class="hx-pb-price">¥${shownCny}</span><span class="hx-price-bubble-tag">${h.walkMinutes}分</span></button>`;
       const icon = L.divIcon({ className: "hx-div-icon", html, iconSize: [0, 0] });
       const marker = L.marker(pt, { icon, zIndexOffset: isSelected ? 800 : h.isCurated ? 500 : 300 }).addTo(group);
@@ -250,7 +253,7 @@ export function VenueHotelsMap({
           <strong>${escapeHtml(h.name)}</strong>${h.stars ? ` <span style="color:#d97706">★${escapeHtml(h.stars)}</span>` : ""}
           <div style="color:#64748b;margin-top:2px">${escapeHtml(h.address)}</div>
           <div style="margin-top:4px">距主会场步行约 <strong>${h.walkMinutes} 分钟</strong>（${h.walkMeters}m）</div>
-          <div>${splitRoom ? "拼房人均参考" : "参考房价"}：<strong>¥${shownCny}/晚</strong>${h.isWithinCap ? "（差标内）" : "（略超单住差标）"}</div>
+          <div>${effectiveDivisor > 1 ? `${effectiveDivisor} 人均摊参考` : "参考房价"}：<strong>¥${shownCny}/晚</strong>${h.isWithinCap ? "（差标内）" : "（略超单住差标）"}</div>
           ${
             h.bookingUrl
               ? `<div style="margin-top:6px"><a href="${escapeHtml(h.bookingUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0078f2;font-weight:600">Booking 查实时免费取消价 →</a></div>`
@@ -277,7 +280,7 @@ export function VenueHotelsMap({
       }
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [conference, mapReadyTick, selectedHotelId, splitRoom, useAmapTiles, validHotels]);
+  }, [conference, effectiveDivisor, mapReadyTick, selectedHotelId, useAmapTiles, validHotels]);
 
   return (
     <div

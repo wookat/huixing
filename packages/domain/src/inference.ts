@@ -32,6 +32,7 @@ export interface DerivedContext {
   cityStandard: OfficialCountryStandard;
   departCity: ChinaCityNode;
   returnCity: ChinaCityNode;
+  priority: UserIntent["priority"];
   isOpenJaw: boolean;
   isDomesticChina: boolean;
   isOnlineOrTbd: boolean;
@@ -198,6 +199,7 @@ export function inferContext(intent: UserIntent): DerivedContext {
     cityStandard,
     departCity,
     returnCity,
+    priority: intent.priority,
     isOpenJaw,
     isDomesticChina,
     isOnlineOrTbd,

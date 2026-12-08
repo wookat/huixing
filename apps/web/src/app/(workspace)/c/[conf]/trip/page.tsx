@@ -63,6 +63,7 @@ export default function Window3BookAndMapPage() {
     selectedHotel,
     setSelectedHotelId,
     splitRoom,
+    roommatesCount,
     visaStatus,
     setVisaStatus,
     budget,
@@ -364,6 +365,8 @@ export default function Window3BookAndMapPage() {
                 const refRtCny = ctx.eligibleStudentFare
                   ? leg.route.priceStudentCny
                   : leg.route.priceStandardCny;
+                const estDoorRtCny = leg.legTotalCny * 2;
+                const domesticRtEst = leg.domesticCostCny * 2;
                 const pathNodes =
                   editingLeg === "outbound" ? leg.route.outboundPath : leg.route.returnPath;
                 const originCode = pathNodes[0] ?? gw;
@@ -408,10 +411,16 @@ export default function Window3BookAndMapPage() {
                         </strong>
                       </div>
                       <div className="shrink-0 text-right">
-                        <span className="num text-[16px] font-bold text-brand">
-                          ¥{refRtCny.toLocaleString("en-US")}
-                        </span>
-                        <span className="ml-0.5 text-[11px] text-ink-3">往返</span>
+                        <div className="flex items-baseline justify-end gap-0.5">
+                          <span className="num text-[16px] font-bold text-brand">
+                            ¥{estDoorRtCny.toLocaleString("en-US")}
+                          </span>
+                          <span className="text-[11px] text-ink-3">门到门往返</span>
+                        </div>
+                        <div className="num text-[11px] text-ink-3">
+                          机票 ¥{refRtCny.toLocaleString("en-US")}
+                          {domesticRtEst > 0 ? ` + 国内接驳 ¥${domesticRtEst.toLocaleString("en-US")}` : "（本地直出）"}
+                        </div>
                       </div>
                     </div>
 
@@ -433,8 +442,12 @@ export default function Window3BookAndMapPage() {
                       <span className="num text-[13px] font-bold text-ink">{destCode}</span>
                     </div>
 
-                    <div className="mt-2 text-[12px] text-ink-3">
-                      {leg.route.visaSummaryZh} · {leg.route.baggageNoteZh}
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[12px] text-ink-3">
+                      <span>
+                        {leg.domesticModeLabelZh} · 单程门到门约{" "}
+                        <strong className="num text-ink-2">{leg.doorHours.toFixed(1)}h</strong>
+                      </span>
+                      <span>{leg.route.visaSummaryZh}</span>
                     </div>
 
                     {/* Single-focus action buttons ONLY on active card (UX Law #2) */}
@@ -613,6 +626,7 @@ export default function Window3BookAndMapPage() {
               if (h) showToast(`已切换锁定酒店为「${h.name}」`);
             }}
             splitRoom={splitRoom}
+            roommatesCount={roommatesCount}
             hotelCapUsdApprox={hotelCapUsdApprox}
             fxUsdRate={fxRates.cnyPerUnit.USD}
           />

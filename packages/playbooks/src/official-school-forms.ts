@@ -7,7 +7,7 @@
 export interface OfficialSchoolFormFile {
   titleZh: string;
   departmentZh: string;
-  fileType: "docx" | "doc" | "pdf" | "zip" | "rar" | "portal";
+  fileType: "docx" | "doc" | "xlsx" | "xls" | "pdf" | "zip" | "rar" | "portal";
   /** 经核验的高校官网原页面链接 */
   pageUrl: string;
   /** 经核验的高校 .edu.cn 官方附件直链（支持直接下载原表） */

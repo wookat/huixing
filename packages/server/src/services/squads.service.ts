@@ -243,12 +243,25 @@ export async function joinSquadAtomically(
       else occupied.any++;
     }
 
+    const rawMax =
+      postRow.max_members === null || postRow.max_members === undefined
+        ? 2
+        : Number(postRow.max_members);
+    const rawMale = Number(postRow.male_quota) || 0;
+    const rawFemale = Number(postRow.female_quota) || 0;
+    const rawAny =
+      rawMax === 0
+        ? 0
+        : postRow.any_quota === null || postRow.any_quota === undefined
+          ? rawMax
+          : Number(postRow.any_quota);
+
     const alloc = resolveSlotAllocation(
       {
-        maxMembers: Number(postRow.max_members) || 2,
-        maleQuota: Number(postRow.male_quota) || 0,
-        femaleQuota: Number(postRow.female_quota) || 0,
-        anyQuota: Number(postRow.any_quota) || 2,
+        maxMembers: rawMax,
+        maleQuota: rawMale,
+        femaleQuota: rawFemale,
+        anyQuota: rawAny,
       },
       occupied,
       params.applicantGender
@@ -286,7 +299,7 @@ export async function joinSquadAtomically(
     }
 
     const nextFilled = occupied.M + occupied.F + occupied.any + 1;
-    const nextStatus = nextFilled >= (Number(postRow.max_members) || 2) ? "full" : "open";
+    const nextStatus = rawMax > 0 && nextFilled >= rawMax ? "full" : "open";
     if (nextStatus !== postRow.status) {
       await tx
         .update(roommatePosts)
@@ -649,7 +662,7 @@ export async function updateSquadMeta(
         .from(squadMembers)
         .where(and(eq(squadMembers.postId, postId), eq(squadMembers.status, "active")));
       const cnt = activeCountRows[0]?.cnt ?? 1;
-      patch.status = cnt >= post.maxMembers ? "full" : "open";
+      patch.status = post.maxMembers > 0 && cnt >= post.maxMembers ? "full" : "open";
     } else {
       patch.status = input.status;
     }

@@ -509,13 +509,14 @@ export default function Window1PrepBudgetPage() {
             <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" />
             <div className="min-w-0 leading-relaxed text-ink-2">
               <strong className="text-warn-ink">节假日排期实测提醒：</strong>
-              {destinationIntel.holidayConflicts.slice(0, 2).map((h, i) => (
+              {destinationIntel.holidayConflicts.slice(0, 2).map((h, i, arr) => (
                 <span key={`${h.scope}-${h.date}`}>
                   {i > 0 ? "；" : ""}
                   <span className="num font-semibold text-ink">
                     {h.date} {h.localName}
                   </span>{" "}
-                  — {h.impactZh}
+                  — {h.impactZh.replace(/[。；;]+$/, "")}
+                  {i === arr.length - 1 ? "。" : ""}
                 </span>
               ))}
             </div>
@@ -653,6 +654,7 @@ export default function Window1PrepBudgetPage() {
                     hotels={mapHotelPins}
                     selectedHotelId={selectedHotel.id}
                     splitRoom={splitRoom}
+                    roommatesCount={roommatesCount}
                     onSelectHotel={(id) => {
                       setSelectedHotelId(id);
                       setCustomHotelNightlyCny(null);

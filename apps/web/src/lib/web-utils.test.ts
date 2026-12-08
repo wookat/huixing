@@ -9,6 +9,7 @@ import * as confSchedule from "./conference-schedule.ts";
 import * as holidayCalendar from "./holiday-calendar.ts";
 import * as preflight from "./visa-upload-preflight.ts";
 import * as fxGuide from "./fx-spending-guide.ts";
+import * as mateDemos from "./mate-demo-cases.ts";
 
 function makeConf(countryCode: ConferencePlaybook["countryCode"], startDate = "2027-06-20"): ConferencePlaybook {
   return {
@@ -374,5 +375,28 @@ describe("Phase 0C web utilities", () => {
 
     assert.equal(fxGuide.RMB_ABROAD_METHODS.length, 4);
     assert.equal(fxGuide.FX_CONVERSION_STEPS.length, 3);
+  });
+
+  it("generates conference-aware realistic Mates & Mutual-Aid showcase cases including unlimited any-gender squads", () => {
+    const cases = mateDemos.buildMateDemoCases(makeConf("CA"));
+    assert.equal(cases.length, 8);
+    const squads = cases.filter((c) => c.channel === "companions");
+    const services = cases.filter((c) => c.channel === "mutual_aid");
+    assert.equal(squads.length, 4);
+    assert.equal(services.length, 4);
+
+    // Every showcase case must be honestly marked isDemo=true with interactive chat preview + prefill
+    for (const item of cases) {
+      assert.equal(item.isDemo, true);
+      assert.ok(item.demoHighlightsZh.length >= 2);
+      assert.ok(item.demoSampleMessages.length >= 2);
+      assert.ok(item.prefill.titleZh && item.prefill.noteZh);
+    }
+
+    // Must include unlimited (maxMembers=0, any-gender) open squads
+    const unlimitedSquads = squads.filter((s) => s.maxMembers === 0);
+    assert.ok(unlimitedSquads.length >= 2);
+    assert.ok(unlimitedSquads[0]!.slotSummaryZh?.includes("不限人数"));
+    assert.ok(unlimitedSquads[0]!.slotSummaryZh?.includes("男女不限"));
   });
 });

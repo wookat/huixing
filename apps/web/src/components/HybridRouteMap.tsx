@@ -25,6 +25,7 @@ interface HybridRouteMapProps {
   selectedHotelId: string;
   onSelectHotel: (hotelId: string) => void;
   splitRoom: boolean;
+  roommatesCount?: number;
   hotelCapUsdApprox: number;
   fxUsdRate?: number;
 }
@@ -156,9 +157,11 @@ export function HybridRouteMap({
   selectedHotelId,
   onSelectHotel,
   splitRoom,
+  roommatesCount,
   hotelCapUsdApprox,
   fxUsdRate = 7.25,
 }: HybridRouteMapProps) {
+  const effectiveDivisor = Math.max(1, roommatesCount ?? (splitRoom ? 2 : 1));
   const reduced = useReducedMotion();
   const { resolvedTheme } = useTheme();
   const mapDivRef = useRef<HTMLDivElement | null>(null);
@@ -174,8 +177,8 @@ export function HybridRouteMap({
   const onSelectHotelRef = useRef(onSelectHotel);
   onSelectHotelRef.current = onSelectHotel;
 
-  const bubbleStateRef = useRef({ selectedHotelId, splitRoom, hotelCapUsdApprox, fxUsdRate });
-  bubbleStateRef.current = { selectedHotelId, splitRoom, hotelCapUsdApprox, fxUsdRate };
+  const bubbleStateRef = useRef({ selectedHotelId, effectiveDivisor, hotelCapUsdApprox, fxUsdRate });
+  bubbleStateRef.current = { selectedHotelId, effectiveDivisor, hotelCapUsdApprox, fxUsdRate };
 
   const [useVector, setUseVector] = useState(false);
   const [tilesLoading, setTilesLoading] = useState(true);
@@ -453,11 +456,12 @@ export function HybridRouteMap({
         }
         placed.push([lat, lng]);
 
-        const effUsd = snap.splitRoom ? +(h.avgNightlyUsd / 2).toFixed(0) : Math.round(h.avgNightlyUsd);
+        const effUsd = h.avgNightlyUsd / snap.effectiveDivisor;
+        const effCny = Math.round(effUsd * snap.fxUsdRate);
         const over = effUsd > snap.hotelCapUsdApprox;
         const active = h.id === snap.selectedHotelId;
         const statusLabel = over ? "超标" : "合规";
-        const priceLabel = isDomesticCn ? `¥${Math.round(effUsd * snap.fxUsdRate)}` : `$${effUsd}`;
+        const priceLabel = `¥${effCny}`;
         const html = `<button type="button" class="hx-price-bubble" data-hotel-id="${escapeAttr(h.id)}" data-active="${active}" data-over="${over}" aria-label="${escapeAttr(h.name)} ${priceLabel}每晚 ${statusLabel}"><span class="hx-pb-price">${priceLabel}</span><span class="hx-price-bubble-tag">${statusLabel}</span></button>`;
 
         const icon = L.divIcon({ className: "hx-div-icon", html, iconSize: [0, 0] });
@@ -607,11 +611,12 @@ export function HybridRouteMap({
   useEffect(() => {
     if (useVector || resolvedViewport !== "local") return;
     hotelMarkersRef.current.forEach(({ marker, hotel }) => {
-      const effUsd = splitRoom ? +(hotel.avgNightlyUsd / 2).toFixed(0) : Math.round(hotel.avgNightlyUsd);
+      const effUsd = hotel.avgNightlyUsd / effectiveDivisor;
+      const effCny = Math.round(effUsd * fxUsdRate);
       const over = effUsd > hotelCapUsdApprox;
       const active = hotel.id === selectedHotelId;
       const statusLabel = over ? "超标" : "合规";
-      const priceLabel = isDomesticCn ? `¥${Math.round(effUsd * fxUsdRate)}` : `$${effUsd}`;
+      const priceLabel = `¥${effCny}`;
 
       marker.setZIndexOffset(active ? 700 : 300);
       const btn = marker.getElement()?.querySelector<HTMLButtonElement>(".hx-price-bubble");
@@ -624,7 +629,7 @@ export function HybridRouteMap({
         if (tagSpan) tagSpan.textContent = statusLabel;
       }
     });
-  }, [fxUsdRate, hotelCapUsdApprox, isDomesticCn, resolvedViewport, selectedHotelId, splitRoom, useVector]);
+  }, [effectiveDivisor, fxUsdRate, hotelCapUsdApprox, resolvedViewport, selectedHotelId, useVector]);
 
   // 5. Fit camera smoothly
   useEffect(() => {
@@ -796,7 +801,11 @@ export function HybridRouteMap({
             <span>返程航班</span>
           </span>
         </div>
-        <span>点击地图酒店气泡可直接切换计入预算</span>
+        <span>
+          {resolvedViewport === "local"
+            ? "点击地图酒店气泡可直接切换计入预算"
+            : "切至「会场步行圈」可查看酒店距离并点击切换预算"}
+        </span>
       </div>
     </div>
   );

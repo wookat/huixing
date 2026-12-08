@@ -675,9 +675,9 @@ export default function Window4ConferenceAndPlayPage() {
           </div>
         </div>
 
-        {/* Scrollable Multi-Day Selector Strip */}
+        {/* Responsive Multi-Day Selector Strip (wraps cleanly on desktop, horizontally scrollable on mobile) */}
         <div
-          className="flex gap-2 overflow-x-auto pb-1"
+          className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible"
           role="tablist"
           aria-label="选择某一天安排行程"
         >

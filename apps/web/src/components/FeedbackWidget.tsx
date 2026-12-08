@@ -173,7 +173,7 @@ export function FeedbackWidget() {
           setOpen(true);
         }}
         aria-label="打开建议反馈与开发者联系方式"
-        className="hx-feedback-fab hx-tactile fixed right-4 bottom-20 z-40 inline-flex h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface/95 px-3.5 text-[13px] font-semibold text-ink shadow-[var(--sh-md)] backdrop-blur-md hover:border-brand hover:text-brand sm:right-5 sm:bottom-5"
+        className="hx-feedback-fab hx-tactile fixed right-4 bottom-20 z-40 inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface/95 px-3 text-[12.5px] font-semibold text-ink shadow-[var(--sh-md)] backdrop-blur-md hover:border-brand hover:text-brand sm:right-5 sm:bottom-4"
       >
         <MessageSquarePlus className="h-4 w-4 text-brand" />
         <span>建议反馈</span>

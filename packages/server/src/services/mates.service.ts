@@ -310,7 +310,9 @@ export async function createMatePost(request: Request, input: CreateMatePostInpu
 
   const maxMembers = isService
     ? (input.maxMembers ?? 2)
-    : (input.maxMembers ?? 2);
+    : postType === "roommate"
+      ? (input.maxMembers ?? 2)
+      : (input.maxMembers ?? 0);
 
   const hasExplicitQuotas =
     input.maleQuota !== undefined || input.femaleQuota !== undefined || input.anyQuota !== undefined;
@@ -318,12 +320,16 @@ export async function createMatePost(request: Request, input: CreateMatePostInpu
   let femaleQuota: number;
   let anyQuota: number;
 
-  if (hasExplicitQuotas) {
+  if (maxMembers === 0) {
+    maleQuota = 0;
+    femaleQuota = 0;
+    anyQuota = 0;
+  } else if (hasExplicitQuotas) {
     maleQuota = input.maleQuota ?? 0;
     femaleQuota = input.femaleQuota ?? 0;
     anyQuota = input.anyQuota ?? 0;
   } else if (!isService && squadTags.includes("roommate") && (gender === "M" || gender === "F")) {
-    // Same-gender default lock on roommate squads unless leader explicitly configures mixed quotas
+    // Same-gender default lock on fixed-size roommate squads unless leader explicitly configures mixed quotas
     maleQuota = gender === "M" ? maxMembers : 0;
     femaleQuota = gender === "F" ? maxMembers : 0;
     anyQuota = 0;

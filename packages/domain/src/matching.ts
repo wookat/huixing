@@ -265,6 +265,10 @@ export interface SlotUsage {
   any: number;
 }
 
+/** 0 表示不限人数 · 男女不限；正整数表示限定总人数（2–100 人） */
+export const UNLIMITED_SQUAD_CAPACITY = 0;
+export const MAX_FIXED_SQUAD_MEMBERS = 100;
+
 export function validateQuotaConfig(input: {
   maxMembers: number;
   maleQuota: number;
@@ -288,8 +292,22 @@ export function validateQuotaConfig(input: {
     if (maxMembers !== 2) {
       return { ok: false, errorZh: "会场互助服务固定为 1 对 1 沟通（人数上限须为 2）" };
     }
-  } else if (maxMembers < 2 || maxMembers > 8) {
-    return { ok: false, errorZh: "搭子组人数上限须在 2–8 人之间" };
+    if (maleQuota + femaleQuota + anyQuota !== maxMembers) {
+      return { ok: false, errorZh: "男位 + 女位 + 不限位之和必须严格等于小队总人数" };
+    }
+    return { ok: true };
+  }
+
+  // Unlimited-capacity open squad (不限人数 · 男女不限)
+  if (maxMembers === UNLIMITED_SQUAD_CAPACITY) {
+    if (maleQuota !== 0 || femaleQuota !== 0 || anyQuota !== 0) {
+      return { ok: false, errorZh: "不限人数小队默认男女不限，无需单独设置男女席位上限" };
+    }
+    return { ok: true };
+  }
+
+  if (maxMembers < 2 || maxMembers > MAX_FIXED_SQUAD_MEMBERS) {
+    return { ok: false, errorZh: `搭子组可设为不限人数（0），或限定在 2–${MAX_FIXED_SQUAD_MEMBERS} 人之间` };
   }
   if (maleQuota + femaleQuota + anyQuota !== maxMembers) {
     return { ok: false, errorZh: "男位 + 女位 + 不限位之和必须严格等于小队总人数" };
@@ -304,6 +322,11 @@ export function resolveSlotAllocation(
 ):
   | { ok: true; allocatedSlot: "M" | "F" | "any" }
   | { ok: false; code: "QUOTA_FULL" | "GENDER_REQUIRED"; messageZh: string } {
+  // Unlimited capacity & any gender: always open for any verified scholar
+  if (quotas.maxMembers === UNLIMITED_SQUAD_CAPACITY) {
+    return { ok: true, allocatedSlot: "any" };
+  }
+
   const totalOccupied = occupied.M + occupied.F + occupied.any;
   if (totalOccupied >= quotas.maxMembers) {
     return { ok: false, code: "QUOTA_FULL", messageZh: "该小队席位已满员" };
@@ -341,11 +364,17 @@ export function resolveSlotAllocation(
 
 export function formatSlotSummaryZh(quotas: QuotaCounts, occupied: SlotUsage): string {
   const filled = occupied.M + occupied.F + occupied.any;
+  if (quotas.maxMembers === UNLIMITED_SQUAD_CAPACITY) {
+    return `已入 ${filled} 人 · 不限人数 · 男女不限`;
+  }
   const remM = Math.max(0, quotas.maleQuota - occupied.M);
   const remF = Math.max(0, quotas.femaleQuota - occupied.F);
   const remAny = Math.max(0, quotas.anyQuota - occupied.any);
   if (filled >= quotas.maxMembers || remM + remF + remAny === 0) {
     return `${filled}/${quotas.maxMembers} · 已满员`;
+  }
+  if (quotas.maleQuota === 0 && quotas.femaleQuota === 0 && quotas.anyQuota === quotas.maxMembers) {
+    return `${filled}/${quotas.maxMembers} · 缺 ${remAny} 人（男女不限）`;
   }
   const parts: string[] = [];
   if (remM > 0) parts.push(`${remM} 男`);

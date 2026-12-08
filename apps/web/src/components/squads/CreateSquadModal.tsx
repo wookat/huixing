@@ -14,12 +14,14 @@ import {
 import type { MatchProfileDto, MatePostDto } from "@anchorpass/server/types";
 import { AdaptiveModal } from "@/components/AdaptiveModal";
 import { Button } from "@/components/ui/button";
+import type { CreateSquadPrefill } from "@/lib/mate-demo-cases";
 import { cn } from "@/lib/cn";
 
 interface CreateSquadModalProps {
   open: boolean;
   onClose: () => void;
   defaultMode: "squad" | "service";
+  prefill?: CreateSquadPrefill | null;
   conferenceId: string;
   conferenceShortName: string;
   defaultCheckin: string;
@@ -37,6 +39,7 @@ export function CreateSquadModal({
   open,
   onClose,
   defaultMode,
+  prefill = null,
   conferenceId,
   conferenceShortName,
   defaultCheckin,
@@ -53,15 +56,17 @@ export function CreateSquadModal({
   const [gender, setGender] = useState<"M" | "F" | "U">(profile?.gender ?? "U");
   const [socialVibe, setSocialVibe] = useState<SocialVibe>(profile?.socialVibe ?? "ambivert");
 
-  // Squad mode state
-  const [squadTags, setSquadTags] = useState<string[]>(["roommate"]);
-  const [maxMembers, setMaxMembers] = useState<number>(3);
+  // Squad mode state: default to 不限人数 · 男女不限 (maxMembers = 0)
+  const [squadTags, setSquadTags] = useState<string[]>(["conference", "dining"]);
+  const [capacityMode, setCapacityMode] = useState<"unlimited" | "fixed">("unlimited");
+  const [genderRuleMode, setGenderRuleMode] = useState<"any" | "custom">("any");
+  const [maxMembers, setMaxMembers] = useState<number>(4);
   const [maleQuota, setMaleQuota] = useState<number>(0);
   const [femaleQuota, setFemaleQuota] = useState<number>(0);
-  const [anyQuota, setAnyQuota] = useState<number>(3);
-  const [joinMode, setJoinMode] = useState<"approval_required" | "instant_if_eligible">("approval_required");
+  const [anyQuota, setAnyQuota] = useState<number>(4);
+  const [joinMode, setJoinMode] = useState<"approval_required" | "instant_if_eligible">("instant_if_eligible");
   const [wantedPerks, setWantedPerks] = useState<string[]>([]);
-  const [needSplitFolio, setNeedSplitFolio] = useState(true);
+  const [needSplitFolio, setNeedSplitFolio] = useState(false);
 
   // Service mode state (7 categories — NO cash_swap)
   const [serviceType, setServiceType] = useState<ServiceCategoryId>("photo_video");
@@ -85,7 +90,6 @@ export function CreateSquadModal({
 
   useEffect(() => {
     if (!open) return;
-    setMode(defaultMode);
     setCheckin(defaultCheckin);
     setCheckout(defaultCheckout);
     if (profile) {
@@ -93,25 +97,70 @@ export function CreateSquadModal({
       setSocialVibe(profile.socialVibe);
     }
     setRiskAck(false);
-    setSchoolScope("all");
     setAttendingConfirmed(false);
     setPaperTitle(defaultPaperTitle);
     setPaperId(defaultPaperId);
     setOpenreviewUrl("");
     setErrorMsg(null);
-  }, [open, defaultMode, defaultCheckin, defaultCheckout, defaultPaperId, defaultPaperTitle, profile]);
 
-  // Same-gender default lock helper when roommate tag is toggled with known gender
-  const applyDefaultQuotas = (nextMax: number, nextGender: "M" | "F" | "U", tags: string[]) => {
-    if (tags.includes("roommate") && nextGender === "M") {
-      setMaleQuota(nextMax);
+    if (prefill) {
+      setMode(prefill.mode);
+      if (prefill.mode === "squad") {
+        setSquadTags(prefill.squadTags?.length ? prefill.squadTags : ["conference", "dining"]);
+        const isFixed = prefill.capacityMode === "fixed" || (typeof prefill.maxMembers === "number" && prefill.maxMembers > 0);
+        setCapacityMode(isFixed ? "fixed" : "unlimited");
+        const nextMax = isFixed ? Math.min(100, Math.max(2, prefill.maxMembers ?? 4)) : 4;
+        setMaxMembers(nextMax);
+        const mQ = prefill.maleQuota ?? 0;
+        const fQ = prefill.femaleQuota ?? 0;
+        const aQ = isFixed ? (prefill.anyQuota ?? (mQ + fQ === 0 ? nextMax : 0)) : nextMax;
+        setMaleQuota(mQ);
+        setFemaleQuota(fQ);
+        setAnyQuota(aQ);
+        setGenderRuleMode(isFixed && (mQ > 0 || fQ > 0) ? "custom" : "any");
+        setJoinMode(prefill.joinMode ?? (isFixed ? "approval_required" : "instant_if_eligible"));
+        setNeedSplitFolio(Boolean(prefill.needSplitFolio));
+        if (prefill.socialVibe) setSocialVibe(prefill.socialVibe);
+        setWantedPerks(prefill.wantedPerks ?? []);
+      } else {
+        setServiceType(prefill.serviceType ?? "photo_video");
+        setHelpDirection(prefill.helpDirection ?? "seeking");
+        setSchoolScope(prefill.schoolScope ?? "all");
+        setCompensationNoteZh(prefill.compensationNoteZh ?? "互助免费 / 请喝咖啡答谢");
+      }
+      setTitleZh(prefill.titleZh ?? "");
+      setNoteZh(prefill.noteZh ?? "");
+    } else {
+      setMode(defaultMode);
+      setSquadTags(["conference", "dining"]);
+      setCapacityMode("unlimited");
+      setGenderRuleMode("any");
+      setMaxMembers(4);
+      setMaleQuota(0);
       setFemaleQuota(0);
-      setAnyQuota(0);
-    } else if (tags.includes("roommate") && nextGender === "F") {
+      setAnyQuota(4);
+      setJoinMode("instant_if_eligible");
+      setNeedSplitFolio(false);
+      setWantedPerks([]);
+      setSchoolScope("all");
+      setTitleZh("");
+      setNoteZh("");
+    }
+  }, [open, defaultMode, prefill, defaultCheckin, defaultCheckout, defaultPaperId, defaultPaperTitle, profile]);
+
+  const applyGenderPreset = (nextMax: number, preset: "any" | "female_only" | "male_only") => {
+    if (preset === "female_only") {
+      setGenderRuleMode("custom");
       setMaleQuota(0);
       setFemaleQuota(nextMax);
       setAnyQuota(0);
+    } else if (preset === "male_only") {
+      setGenderRuleMode("custom");
+      setMaleQuota(nextMax);
+      setFemaleQuota(0);
+      setAnyQuota(0);
     } else {
+      setGenderRuleMode("any");
       setMaleQuota(0);
       setFemaleQuota(0);
       setAnyQuota(nextMax);
@@ -119,9 +168,20 @@ export function CreateSquadModal({
   };
 
   const handleMaxMembersChange = (nextMax: number) => {
-    const clamped = Math.min(8, Math.max(2, nextMax));
+    const clamped = Math.min(100, Math.max(2, nextMax));
     setMaxMembers(clamped);
-    applyDefaultQuotas(clamped, gender, squadTags);
+    if (genderRuleMode === "any") {
+      setMaleQuota(0);
+      setFemaleQuota(0);
+      setAnyQuota(clamped);
+    } else if (maleQuota > 0 && femaleQuota === 0 && anyQuota === 0) {
+      setMaleQuota(clamped);
+    } else if (femaleQuota > 0 && maleQuota === 0 && anyQuota === 0) {
+      setFemaleQuota(clamped);
+    } else {
+      const rest = Math.max(0, clamped - maleQuota - femaleQuota);
+      setAnyQuota(rest);
+    }
   };
 
   const toggleSquadTag = (tagId: string) => {
@@ -130,15 +190,24 @@ export function CreateSquadModal({
       : [...squadTags, tagId];
     if (next.length === 0) return;
     setSquadTags(next);
-    applyDefaultQuotas(maxMembers, gender, next);
+    if (next.includes("roommate") && !squadTags.includes("roommate")) {
+      setNeedSplitFolio(true);
+    }
   };
 
-  const quotaSum = maleQuota + femaleQuota + anyQuota;
-  const quotaMismatch = mode === "squad" && quotaSum !== maxMembers;
+  const effectiveMaxMembers = capacityMode === "unlimited" ? 0 : maxMembers;
+  const effectiveMaleQuota = capacityMode === "unlimited" ? 0 : genderRuleMode === "any" ? 0 : maleQuota;
+  const effectiveFemaleQuota = capacityMode === "unlimited" ? 0 : genderRuleMode === "any" ? 0 : femaleQuota;
+  const effectiveAnyQuota = capacityMode === "unlimited" ? 0 : genderRuleMode === "any" ? maxMembers : anyQuota;
+
+  const quotaSum = effectiveMaleQuota + effectiveFemaleQuota + effectiveAnyQuota;
+  const quotaMismatch = mode === "squad" && capacityMode === "fixed" && quotaSum !== effectiveMaxMembers;
   const hasRoommateMixedWarning =
     mode === "squad" &&
     squadTags.includes("roommate") &&
-    ((maleQuota > 0 && femaleQuota > 0) || anyQuota > 0);
+    (capacityMode === "unlimited" ||
+      (effectiveMaleQuota > 0 && effectiveFemaleQuota > 0) ||
+      effectiveAnyQuota > 0);
 
   const selectedServiceMeta = SERVICE_CATALOG.find((s) => s.id === serviceType)!;
 
@@ -147,13 +216,17 @@ export function CreateSquadModal({
     setErrorMsg(null);
 
     if (mode === "squad") {
-      if (quotaMismatch) {
-        setErrorMsg(`男位(${maleQuota}) + 女位(${femaleQuota}) + 不限(${anyQuota}) 须等于总人数(${maxMembers})`);
-        return;
-      }
-      if (gender === "U" && anyQuota === 0) {
-        setErrorMsg("当前仅设限定性别席位，请先选择您本人的性别（男/女）");
-        return;
+      if (capacityMode === "fixed") {
+        if (quotaMismatch) {
+          setErrorMsg(
+            `男位(${effectiveMaleQuota}) + 女位(${effectiveFemaleQuota}) + 不限(${effectiveAnyQuota}) 须等于总人数(${effectiveMaxMembers})`
+          );
+          return;
+        }
+        if (gender === "U" && effectiveAnyQuota === 0) {
+          setErrorMsg("当前仅设限定性别席位，请先选择您本人的性别（男/女），或改选「男女不限」");
+          return;
+        }
       }
     } else {
       if (serviceType === "payment_help" && helpDirection === "offering") {
@@ -195,10 +268,10 @@ export function CreateSquadModal({
               gender,
               needSplitFolio: squadTags.includes("roommate") ? needSplitFolio : false,
               squadTags,
-              maxMembers,
-              maleQuota,
-              femaleQuota,
-              anyQuota,
+              maxMembers: effectiveMaxMembers,
+              maleQuota: effectiveMaleQuota,
+              femaleQuota: effectiveFemaleQuota,
+              anyQuota: effectiveAnyQuota,
               joinMode,
               wantedPerks,
               socialVibe,
@@ -279,7 +352,7 @@ export function CreateSquadModal({
             )}
           >
             <Users className="h-4 w-4" />
-            <span>多人搭子组（2–8 人）</span>
+            <span>发起搭子组（可不限人数）</span>
           </button>
           <button
             type="button"
@@ -328,109 +401,222 @@ export function CreateSquadModal({
               </div>
             </div>
 
-            {/* Gender + Capacity + Exact Gender Quotas */}
+            {/* Flexible Capacity: Default Unlimited & Any Gender, Optional Fixed Size & Gender Quotas */}
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-subtle/40 p-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <div className="mb-1 text-[12px] font-semibold text-ink">发起人本人性别</div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { id: "M", label: "男" },
-                        { id: "F", label: "女" },
-                        { id: "U", label: "不限" },
-                      ] as const
-                    ).map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => {
-                          setGender(g.id);
-                          applyDefaultQuotas(maxMembers, g.id, squadTags);
-                        }}
-                        className={cn(
-                          "min-h-[38px] rounded-lg border text-[12.5px] font-semibold",
-                          gender === g.id
-                            ? "border-brand bg-brand-soft text-brand"
-                            : "border-line bg-surface text-ink-2"
-                        )}
-                      >
-                        {g.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-[12px] font-semibold text-ink">
-                    <span>小队总人数（含自己）</span>
-                    <span className="num text-brand">{maxMembers} 人</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {[2, 3, 4, 5, 6, 8].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => handleMaxMembersChange(n)}
-                        className={cn(
-                          "num min-h-[38px] flex-1 rounded-lg border text-[13px] font-bold",
-                          maxMembers === n
-                            ? "border-brand bg-brand text-white"
-                            : "border-line bg-surface text-ink-2"
-                        )}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <div className="mb-1.5 text-[12px] font-semibold text-ink">人数与性别规则</div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCapacityMode("unlimited");
+                      setGenderRuleMode("any");
+                    }}
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-left transition-colors",
+                      capacityMode === "unlimited"
+                        ? "border-ok bg-ok-bg/70 text-ok"
+                        : "border-line bg-surface text-ink-2 hover:bg-subtle"
+                    )}
+                  >
+                    <div className="text-[12.5px] font-bold">不限人数 · 男女不限（推荐）</div>
+                    <div className="mt-0.5 text-[11px] opacity-85">
+                      不设人数上限、不限性别，适合听会、聚餐、逛城、拼机大群
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCapacityMode("fixed");
+                      if (maxMembers < 2) setMaxMembers(4);
+                    }}
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-left transition-colors",
+                      capacityMode === "fixed"
+                        ? "border-brand bg-brand-soft text-brand"
+                        : "border-line bg-surface text-ink-2 hover:bg-subtle"
+                    )}
+                  >
+                    <div className="text-[12.5px] font-bold">自定义人数（2–100 人）</div>
+                    <div className="mt-0.5 text-[11px] opacity-85">
+                      适合 2 人拼房、4 人拼车或按需指定男女席位的小团
+                    </div>
+                  </button>
                 </div>
               </div>
 
-              {/* Exact Male / Female / Any Slot Steppers */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-[12px]">
-                  <span className="font-semibold text-ink">男女席位配额（三项之和须等于 {maxMembers}）</span>
-                  <span className={cn("num font-bold", quotaMismatch ? "text-err-ink" : "text-ok")}>
-                    当前合计 {quotaSum}/{maxMembers}
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { label: "男位", value: maleQuota, setter: setMaleQuota },
-                    { label: "女位", value: femaleQuota, setter: setFemaleQuota },
-                    { label: "不限位", value: anyQuota, setter: setAnyQuota },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex items-center justify-between rounded-xl border border-line bg-surface px-2.5 py-2"
-                    >
-                      <span className="text-[12px] font-medium text-ink-2">{item.label}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => item.setter(Math.max(0, item.value - 1))}
-                          className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-subtle text-[14px] font-bold text-ink"
-                        >
-                          -
-                        </button>
-                        <span className="num w-4 text-center text-[13px] font-bold text-ink">{item.value}</span>
-                        <button
-                          type="button"
-                          onClick={() => item.setter(Math.min(maxMembers, item.value + 1))}
-                          className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-subtle text-[14px] font-bold text-ink"
-                        >
-                          +
-                        </button>
+              {capacityMode === "fixed" ? (
+                <>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <div className="mb-1 flex items-center justify-between text-[12px] font-semibold text-ink">
+                        <span>总人数上限（含自己）</span>
+                        <span className="num text-brand">{maxMembers} 人</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[2, 3, 4, 6, 8, 12].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => handleMaxMembersChange(n)}
+                            className={cn(
+                              "num min-h-[36px] min-w-[38px] flex-1 rounded-lg border text-[12.5px] font-bold",
+                              maxMembers === n
+                                ? "border-brand bg-brand text-white"
+                                : "border-line bg-surface text-ink-2"
+                            )}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                        <input
+                          type="number"
+                          min={2}
+                          max={100}
+                          value={maxMembers}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            if (Number.isFinite(v) && v >= 2 && v <= 100) {
+                              handleMaxMembersChange(Math.trunc(v));
+                            }
+                          }}
+                          aria-label="自定义总人数（2-100人）"
+                          className="num h-9 w-16 rounded-lg border border-line-strong bg-surface px-2 text-center text-[12.5px] font-bold text-ink outline-none focus:border-brand"
+                        />
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+
+                    <div>
+                      <div className="mb-1 text-[12px] font-semibold text-ink">性别要求</div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => applyGenderPreset(maxMembers, "any")}
+                          className={cn(
+                            "min-h-[36px] rounded-lg border px-2 text-[12px] font-semibold",
+                            genderRuleMode === "any"
+                              ? "border-ok bg-ok-bg text-ok"
+                              : "border-line bg-surface text-ink-2"
+                          )}
+                        >
+                          男女不限
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGender("F");
+                            applyGenderPreset(maxMembers, "female_only");
+                          }}
+                          className={cn(
+                            "min-h-[36px] rounded-lg border px-2 text-[12px] font-semibold",
+                            genderRuleMode === "custom" && femaleQuota === maxMembers
+                              ? "border-brand bg-brand-soft text-brand"
+                              : "border-line bg-surface text-ink-2"
+                          )}
+                        >
+                          仅限女生
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGender("M");
+                            applyGenderPreset(maxMembers, "male_only");
+                          }}
+                          className={cn(
+                            "min-h-[36px] rounded-lg border px-2 text-[12px] font-semibold",
+                            genderRuleMode === "custom" && maleQuota === maxMembers
+                              ? "border-brand bg-brand-soft text-brand"
+                              : "border-line bg-surface text-ink-2"
+                          )}
+                        >
+                          仅限男生
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setGenderRuleMode((v) => (v === "custom" ? "any" : "custom"))}
+                        className="mt-1.5 text-[11.5px] font-medium text-brand hover:underline"
+                      >
+                        {genderRuleMode === "custom" ? "切回「男女不限」" : "需要精确分配男/女/不限席位？点击展开"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {genderRuleMode === "custom" ? (
+                    <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface/80 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                        <span className="font-semibold text-ink">
+                          发起人性别 & 席位细配（合计须等于 {maxMembers}）
+                        </span>
+                        <span className={cn("num font-bold", quotaMismatch ? "text-err-ink" : "text-ok")}>
+                          当前合计 {quotaSum}/{maxMembers}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { id: "M", label: "本人：男" },
+                            { id: "F", label: "本人：女" },
+                            { id: "U", label: "本人：保密" },
+                          ] as const
+                        ).map((g) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => setGender(g.id)}
+                            className={cn(
+                              "min-h-[34px] rounded-lg border text-[12px] font-semibold",
+                              gender === g.id
+                                ? "border-brand bg-brand-soft text-brand"
+                                : "border-line bg-surface text-ink-2"
+                            )}
+                          >
+                            {g.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { label: "男位", value: maleQuota, setter: setMaleQuota },
+                          { label: "女位", value: femaleQuota, setter: setFemaleQuota },
+                          { label: "不限位", value: anyQuota, setter: setAnyQuota },
+                        ].map((item) => (
+                          <div
+                            key={item.label}
+                            className="flex items-center justify-between rounded-xl border border-line bg-surface px-2.5 py-2"
+                          >
+                            <span className="text-[12px] font-medium text-ink-2">{item.label}</span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => item.setter(Math.max(0, item.value - 1))}
+                                className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-subtle text-[14px] font-bold text-ink"
+                              >
+                                -
+                              </button>
+                              <span className="num w-5 text-center text-[13px] font-bold text-ink">{item.value}</span>
+                              <button
+                                type="button"
+                                onClick={() => item.setter(Math.min(maxMembers, item.value + 1))}
+                                className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-subtle text-[14px] font-bold text-ink"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
 
               {hasRoommateMixedWarning ? (
                 <div className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-bg px-3 py-2 text-[12px] text-warn-ink">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>检测到「拼房」组含男女混合或不限席位：多人结伴请预订多间房并遵循同性分住原则。</span>
+                  <span>
+                    提示：当前已选「拼房」且开放男女不限/多人入群——适合找同酒店大群再分组；同住一间房请遵循同性拼房原则，也可在上方切换「自定义人数（2 人）+ 仅限同性」。
+                  </span>
                 </div>
               ) : null}
 

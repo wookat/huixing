@@ -276,17 +276,92 @@ export async function getLiveQuotes(params: {
       .toLowerCase()
       .replace(/[^a-z0-9\u4e00-\u9fa5]/g, "");
 
+  const cityNormToken = normHotelKey(conf.cityEn || "");
+  const coreHotelKey = (s: string) => {
+    let k = normHotelKey(s);
+    for (const stop of [
+      "hotel",
+      "hotels",
+      "suites",
+      "suite",
+      "downtown",
+      "centreville",
+      "centre",
+      "center",
+      "byihg",
+      "bymarriott",
+      "byhilton",
+      "le",
+      "la",
+      "the",
+    ]) {
+      k = k.replaceAll(stop, "");
+    }
+    if (cityNormToken.length >= 4) {
+      k = k.replaceAll(cityNormToken, "");
+    }
+    return k;
+  };
+
+  const approxMeters = (lat1?: number, lng1?: number, lat2?: number, lng2?: number): number => {
+    if (
+      typeof lat1 !== "number" ||
+      typeof lng1 !== "number" ||
+      typeof lat2 !== "number" ||
+      typeof lng2 !== "number"
+    ) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const dLat = (lat2 - lat1) * 111_320;
+    const dLng = (lng2 - lng1) * 111_320 * Math.cos(((lat1 + lat2) / 2) * (Math.PI / 180));
+    return Math.hypot(dLat, dLng);
+  };
+
+  interface SeenHotelEntry {
+    norm: string;
+    core: string;
+    lat?: number;
+    lng?: number;
+  }
+
+  const isDuplicateHotelEntry = (
+    name: string,
+    lat: number | undefined,
+    lng: number | undefined,
+    entries: SeenHotelEntry[]
+  ): boolean => {
+    const norm = normHotelKey(name);
+    const core = coreHotelKey(name);
+    if (!norm) return true;
+    for (const ex of entries) {
+      if (ex.norm === norm) return true;
+      if (core.length >= 5 && ex.core === core) return true;
+      const dist = approxMeters(lat, lng, ex.lat, ex.lng);
+      if (dist <= 220) {
+        if (
+          (norm.length >= 6 && (ex.norm.includes(norm) || norm.includes(ex.norm))) ||
+          (core.length >= 5 && ex.core.length >= 5 && (ex.core.includes(core) || core.includes(ex.core)))
+        ) {
+          return true;
+        }
+      }
+      if (dist <= 45 && core.length >= 4 && ex.core.length >= 4 && ex.core.slice(0, 4) === core.slice(0, 4)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const std = resolveCityAdjustedStandard(conf.countryCode, conf.cityZh, conf.cityEn);
   const stdRate = fx.cnyPerUnit[std.currency as keyof typeof fx.cnyPerUnit] ?? usdToCny;
   const capCny = Math.round(std.lodging * stdRate);
 
-  const buildOsmQuotes = (excludeKeys: Set<string>, limit: number): LiveHotelQuote[] => {
+  const buildOsmQuotes = (seenEntries: SeenHotelEntry[], limit: number): LiveHotelQuote[] => {
     if (!osmData || osmData.hotels.length === 0) return [];
     const list: LiveHotelQuote[] = [];
     for (const oh of osmData.hotels) {
-      const k = normHotelKey(oh.name);
-      if (!k || excludeKeys.has(k)) continue;
-      excludeKeys.add(k);
+      if (isDuplicateHotelEntry(oh.name, oh.lat, oh.lng, seenEntries)) continue;
+      seenEntries.push({ norm: normHotelKey(oh.name), core: coreHotelKey(oh.name), lat: oh.lat, lng: oh.lng });
       const starNum = Number.parseFloat(oh.stars || "");
       const starFactor = Number.isFinite(starNum)
         ? starNum >= 5
@@ -338,15 +413,17 @@ export async function getLiveQuotes(params: {
   if (serpHotels && serpHotels.length > 0) {
     hasCommercialLive = true;
     dataSources.push("SerpApi Google Hotels 实时房价");
-    const seen = new Set<string>();
+    const seenEntries: SeenHotelEntry[] = [];
     hotels = serpHotels.map((sh, idx) => {
-      seen.add(normHotelKey(sh.name));
+      const lat = conf.hotels[idx]?.lat;
+      const lng = conf.hotels[idx]?.lng;
+      seenEntries.push({ norm: normHotelKey(sh.name), core: coreHotelKey(sh.name), lat, lng });
       return {
         hotelId: conf.hotels[idx]?.id ?? `live-hotel-${idx}`,
         name: sh.name,
         address: conf.hotels[idx]?.address ?? `${conf.cityZh}会场周边`,
-        lat: conf.hotels[idx]?.lat,
-        lng: conf.hotels[idx]?.lng,
+        lat,
+        lng,
         walkMeters: conf.hotels[idx]?.walkMeters,
         walkMinutes: conf.hotels[idx]?.walkMinutes,
         isCurated: Boolean(conf.hotels[idx]),
@@ -360,7 +437,7 @@ export async function getLiveQuotes(params: {
         ctripHotelUrl: buildCtripHotelUrl(conf.cityEn, checkin, checkout, sh.name),
       };
     });
-    const extraOsm = buildOsmQuotes(seen, 18);
+    const extraOsm = buildOsmQuotes(seenEntries, 18);
     if (extraOsm.length > 0) {
       dataSources.push(osmData?.source || "OpenStreetMap 实景酒店");
       hotels.push(...extraOsm);
@@ -368,16 +445,17 @@ export async function getLiveQuotes(params: {
   } else if (conf.isDynamicGenerated && osmData && osmData.hotels.length > 0) {
     // Replace generic placeholder names on dynamic CCF conferences with up to 24 REAL OpenStreetMap hotels!
     dataSources.push(osmData.source || "OpenStreetMap 实景酒店");
-    hotels = buildOsmQuotes(new Set<string>(), 24);
+    hotels = buildOsmQuotes([], 24);
   } else {
-    const seen = new Set<string>();
-    const osmByKey = new Map(
-      (osmData?.hotels ?? []).map((oh) => [normHotelKey(oh.name), oh] as const)
-    );
+    const seenEntries: SeenHotelEntry[] = [];
+    const osmList = osmData?.hotels ?? [];
     const curatedQuotes: LiveHotelQuote[] = conf.hotels.map((h) => {
-      const k = normHotelKey(h.name);
-      seen.add(k);
-      const osmMatch = osmByKey.get(k);
+      const hNorm = normHotelKey(h.name);
+      const hCore = coreHotelKey(h.name);
+      seenEntries.push({ norm: hNorm, core: hCore, lat: h.lat, lng: h.lng });
+      const osmMatch = osmList.find((oh) =>
+        isDuplicateHotelEntry(oh.name, oh.lat, oh.lng, [{ norm: hNorm, core: hCore, lat: h.lat, lng: h.lng }])
+      );
       const refCny = Math.round(h.avgNightlyUsd * usdToCny);
       const lowCny = Math.round(refCny * 0.92);
       const highCny = Math.round(refCny * 1.1);
@@ -412,7 +490,7 @@ export async function getLiveQuotes(params: {
         ctripHotelUrl: buildCtripHotelUrl(conf.cityEn, checkin, checkout, h.name),
       };
     });
-    const extraOsm = buildOsmQuotes(seen, 20);
+    const extraOsm = buildOsmQuotes(seenEntries, 20);
     if (extraOsm.length > 0) {
       dataSources.push(osmData?.source || "OpenStreetMap 实景酒店");
     }

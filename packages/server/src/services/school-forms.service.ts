@@ -45,6 +45,9 @@ const GRAD_SUBDOMAINS = ["graduate", "gs", "grs", "yjsy", "yjs", "gra", "grad", 
 const FILE_URL_RE =
   /\.(docx?|pdf|zip|rar|xlsx?)(\?|$)|\/system\/_content\/download\.jsp|\/_upload\/article\/files\//i;
 
+const OUTBOUND_TOPIC_RE =
+  /出国|出境|因公|境外|学术会议|国际会议|短期交流|国（境）外|国\(境\)外|海外交流|海外访学|访学|资助|在读证明|在职证明|准假|行前|经费预算|外事|护照|签证|港澳台|出访/;
+
 const OUTBOUND_POSITIVE_RE =
   /出国|出境|因公|境外|学术会议|国际会议|短期交流|国（境）外|国\(境\)外|海外交流|海外访学|访学|资助|在读证明|在职证明|准假|行前|经费预算|外事|护照|签证|港澳台|出访|审批表|申请表|备案表/;
 
@@ -52,7 +55,7 @@ const OUTBOUND_STRONG_RE =
   /因公出国|因公出境|出国（境）|出国\(境\)|国际学术会议|学术会议|学生出国|赴国（境）外|赴国\(境\)外|短期出国|出访申请|出访审批|出国审批|出国申请|经费预算表|行前须知|在读证明/;
 
 const NEGATIVE_NOISE_RE =
-  /来华|外籍|外国专家|外国人|外宾接待|留学生招生|外国留学生|国际学生招生|借用教室|退学|休学|转专业|复学|毕业论文|学位答辩|学位授予|硕士招生|博士招生|招生简章|报考指南|推免|保研|招聘|人才引进|招标|采购|公寓|食堂|奖学金评定|助学金评定|学籍异动|开题报告|中期考核|成绩单打印|新生报到|军训|医保|党建/;
+  /来华|外籍|外国专家|外国人|外宾接待|留学生招生|外国留学生|国际学生招生|借用教室|退学|休学|转专业|复学|毕业论文|学位答辩|学位授予|学位评定|分委员会|指导教师|导师资格|导师遴选|硕导|博导|论文盲审|送审|预答辩|转博|直博|硕博连读|硕士招生|博士招生|招生简章|报考指南|推免|保研|招聘|人才引进|招标|采购|公寓|食堂|奖学金评定|助学金评定|学籍异动|开题报告|中期考核|成绩单打印|新生报到|军训|医保|党建|教学成果|课程建设|教改|补考|缓考|重修|夏令营|冬令营|寒假.{0,12}项目|暑期.{0,12}项目/;
 
 const NAV_SUBPAGE_RE =
   /下载|表格|资料|文档|出国|出境|因公|国际会议|学术会议|交流|访学|审批|申请|服务指南|办事指南|行前/;
@@ -101,6 +104,8 @@ function inferFileType(url: string, title: string): OfficialSchoolFormFile["file
   const hay = `${url} ${title}`.toLowerCase();
   if (/\.docx(\b|\?|$)/.test(hay)) return "docx";
   if (/\.doc(\b|\?|$)/.test(hay)) return "doc";
+  if (/\.xlsx(\b|\?|$)/.test(hay)) return "xlsx";
+  if (/\.xls(\b|\?|$)/.test(hay)) return "xls";
   if (/\.pdf(\b|\?|$)/.test(hay)) return "pdf";
   if (/\.zip(\b|\?|$)/.test(hay)) return "zip";
   if (/\.rar(\b|\?|$)/.test(hay)) return "rar";
@@ -205,6 +210,8 @@ function extractSameUniversityLinks(html: string, baseUrl: string, rootDomain: s
 
 function scoreFormCandidate(title: string, isDirectFile: boolean, deptContext: string): number {
   if (NEGATIVE_NOISE_RE.test(title)) return -100;
+  // Require an explicit outbound/conference/travel/certificate keyword so generic campus admin tables never leak in
+  if (!OUTBOUND_TOPIC_RE.test(title)) return -60;
   let score = 0;
   if (isDirectFile) score += 20;
   if (OUTBOUND_STRONG_RE.test(title)) score += 35;
