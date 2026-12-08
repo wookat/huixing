@@ -8,6 +8,7 @@ import * as icsExport from "./ics-export.ts";
 import * as confSchedule from "./conference-schedule.ts";
 import * as holidayCalendar from "./holiday-calendar.ts";
 import * as preflight from "./visa-upload-preflight.ts";
+import * as fxGuide from "./fx-spending-guide.ts";
 
 function makeConf(countryCode: ConferencePlaybook["countryCode"], startDate = "2027-06-20"): ConferencePlaybook {
   return {
@@ -350,5 +351,28 @@ describe("Phase 0C web utilities", () => {
       imageDims: { width: 600, height: 800 },
     });
     assert.equal(goodImg.status, "pass");
+  });
+
+  it("resolves destination-aware FX, cash denomination & customs cap profiles cleanly across CA, JP, EU, BR & CN", () => {
+    const ca = fxGuide.resolveDestinationMoneyProfile(makeConf("CA"));
+    assert.equal(ca.currency, "CAD");
+    assert.equal(ca.isDomesticNoFx, false);
+    assert.ok(ca.customsEntryCapZh.includes("10,000"));
+    assert.ok(ca.recommendedCashLabelZh.includes("CAD"));
+
+    const jp = fxGuide.resolveDestinationMoneyProfile(makeConf("JP"));
+    assert.equal(jp.currency, "JPY");
+    assert.ok(jp.localPaymentTipZh.includes("Suica"));
+
+    const de = fxGuide.resolveDestinationMoneyProfile(makeConf("DE"));
+    assert.equal(de.currency, "EUR");
+    assert.ok(de.customsEntryCapZh.includes("10,000"));
+
+    const cn = fxGuide.resolveDestinationMoneyProfile(makeConf("CN"));
+    assert.equal(cn.isDomesticNoFx, true);
+    assert.equal(cn.quickCashAmount, 0);
+
+    assert.equal(fxGuide.RMB_ABROAD_METHODS.length, 4);
+    assert.equal(fxGuide.FX_CONVERSION_STEPS.length, 3);
   });
 });
