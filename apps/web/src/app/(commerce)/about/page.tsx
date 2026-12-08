@@ -8,9 +8,11 @@ import {
   OFFICIAL_COUNTRY_STANDARDS,
   UNIVERSITY_CATALOG_STATS,
 } from "@anchorpass/playbooks";
+import { FeedbackTriggerButton } from "@/components/FeedbackWidget";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SystemStatusBoard } from "@/components/SystemStatusBoard";
+import { DEV_CONTACT } from "@/lib/dev-contact";
 
 export const metadata = {
   title: "关于会行 · HuiXing — 开源仓库说明、版权致谢与实时数据监控",
@@ -245,32 +247,61 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-6 py-5 shadow-[var(--sh-sm)]">
-          <div>
-            <strong className="text-[15px] text-ink">发现某校政策更新或会议地点勘误？</strong>
-            <p className="mt-1 text-[13px] text-ink-2">
-              欢迎在「法定差标库」补充反馈，或查阅全部服务协议与隐私承诺。
-            </p>
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface px-6 py-5 shadow-[var(--sh-sm)]">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <strong className="text-[15px] text-ink">
+                开发期直连与建议反馈 · 发现高校表格、会议勘误或有新想法？
+              </strong>
+              <p className="mt-1 text-[13px] text-ink-2">
+                会行正处于持续快速迭代期，欢迎无需登录直接在线提建议，或直接添加开发者微信 / 发邮件交流。
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <FeedbackTriggerButton label="在线提交建议反馈" />
+              <Link
+                href="/wiki/policies"
+                className="hx-tactile inline-flex h-9 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-subtle"
+              >
+                查看法定差标
+              </Link>
+              <Link
+                href="/legal/terms"
+                className="hx-tactile inline-flex h-9 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-subtle"
+              >
+                用户协议
+              </Link>
+              <Link
+                href="/legal/privacy"
+                className="hx-tactile inline-flex h-9 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-subtle"
+              >
+                隐私政策
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/wiki/policies"
-              className="hx-tactile inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-[13px] font-semibold text-white no-underline hover:bg-brand-hover"
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3.5 text-[12.5px] text-ink-2">
+            <span>
+              开发者微信：<strong className="num font-mono text-ink">{DEV_CONTACT.wechat}</strong>（{DEV_CONTACT.wechatNoteZh}）
+            </span>
+            <span>
+              联系邮箱：
+              <a
+                href={`mailto:${DEV_CONTACT.email}`}
+                className="num font-mono font-semibold text-brand no-underline hover:underline"
+              >
+                {DEV_CONTACT.email}
+              </a>
+            </span>
+            <a
+              href={DEV_CONTACT.githubIssuesUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-brand no-underline hover:underline"
             >
-              查看法定差标
-            </Link>
-            <Link
-              href="/legal/terms"
-              className="hx-tactile inline-flex h-9 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-subtle"
-            >
-              用户协议
-            </Link>
-            <Link
-              href="/legal/privacy"
-              className="hx-tactile inline-flex h-9 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-subtle"
-            >
-              隐私政策
-            </Link>
+              <span>GitHub Issues 反馈</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
           </div>
         </section>
       </main>

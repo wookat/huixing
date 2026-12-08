@@ -1004,4 +1004,40 @@ describe("@anchorpass/server Hono API contract", () => {
     expect(ncuJson.rootEduDomain).toBe("ncu.edu.cn");
     expect(ncuJson.directory?.files.some((f) => f.directFileUrl?.includes("gjc.ncu.edu.cn"))).toBe(true);
   });
+
+  it("exposes developer contact meta and validates/accepts anonymous submissions on /api/feedback", async () => {
+    const metaRes = await app.request("/api/feedback/meta");
+    expect(metaRes.status).toBe(200);
+    const metaJson = (await metaRes.json()) as {
+      ok: boolean;
+      contact: { wechat: string; email: string; githubIssuesUrl: string };
+    };
+    expect(metaJson.ok).toBe(true);
+    expect(metaJson.contact.wechat).toBe("heruozai");
+    expect(metaJson.contact.email).toBe("wookat@qq.com");
+    expect(metaJson.contact.githubIssuesUrl).toContain("github.com/wookat/huixing/issues");
+
+    const tooShort = await app.request("/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ category: "feature", content: "太短" }),
+    });
+    expect(tooShort.status).toBe(400);
+
+    const valid = await app.request("/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        category: "feature",
+        content: "希望能增加更多欧洲申根城市的机场快线与地铁通票对比功能",
+        contactReply: "student@example.edu.cn",
+        pagePath: "/c/aaai-2027",
+        conferenceId: "aaai-2027",
+      }),
+    });
+    expect(valid.status).toBe(201);
+    const validJson = (await valid.json()) as { ok: boolean; id: string; messageZh: string };
+    expect(validJson.ok).toBe(true);
+    expect(validJson.id.startsWith("fb_")).toBe(true);
+  });
 });

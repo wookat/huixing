@@ -401,6 +401,22 @@ CREATE TABLE IF NOT EXISTS conference_workflows (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_workflow_user_conf ON conference_workflows (user_id, conference_id);
 CREATE INDEX IF NOT EXISTS idx_workflow_user_updated ON conference_workflows (user_id, updated_at);
 
+CREATE TABLE IF NOT EXISTS user_feedback (
+  id text PRIMARY KEY,
+  category varchar(32) NOT NULL,
+  content varchar(1200) NOT NULL,
+  contact_reply varchar(120),
+  page_path varchar(240),
+  conference_id varchar(48),
+  school_id varchar(64),
+  user_id text,
+  submitter_hash varchar(64) NOT NULL,
+  email_notified boolean NOT NULL DEFAULT false,
+  status varchar(24) NOT NULL DEFAULT 'open',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_created ON user_feedback (created_at DESC);
+
 INSERT INTO squad_members (id, post_id, user_id, role, member_gender, allocated_slot, status, last_read_msg_id, joined_at)
 SELECT 'sm_ldr_' || md5(rp.id || ':' || rp.user_id),
        rp.id,

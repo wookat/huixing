@@ -3,6 +3,7 @@ import { formatErrorResponse } from "./middleware/error-envelope";
 import { authRoutes } from "./routes/auth";
 import { conferencesRoutes } from "./routes/conferences";
 import { destinationIntelRoutes } from "./routes/destination-intel";
+import { feedbackRoutes } from "./routes/feedback";
 import { fxRoutes } from "./routes/fx";
 import { healthRoutes } from "./routes/health";
 import { matesRoutes } from "./routes/mates";
@@ -64,6 +65,7 @@ export function createApp() {
     .route("/school-forms", schoolFormsRoutes)
     .route("/verify", verifyRoutes)
     .route("/conferences", conferencesRoutes)
+    .route("/feedback", feedbackRoutes)
     .route("/system", systemRoutes);
 
   return routes;

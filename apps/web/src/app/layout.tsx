@@ -8,6 +8,7 @@ import { QueryProvider } from "@/lib/query-provider";
 import { ThemeProvider } from "@/lib/theme-store";
 import { TripProvider } from "@/lib/trip-store";
 import { AppShellRouter } from "@/components/AppShellRouter";
+import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { ToastHost } from "@/components/ToastHost";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ThemeProvider>
               <TripProvider>
                 <AppShellRouter>{children}</AppShellRouter>
+                <FeedbackWidget />
                 <ToastHost />
               </TripProvider>
             </ThemeProvider>

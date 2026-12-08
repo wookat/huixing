@@ -449,3 +449,22 @@ export const conferenceWorkflows = pgTable(
     index("idx_workflow_user_updated").on(t.userId, t.updatedAt),
   ]
 );
+
+export const userFeedback = pgTable(
+  "user_feedback",
+  {
+    id: text("id").primaryKey(),
+    category: varchar("category", { length: 32 }).notNull(),
+    content: varchar("content", { length: 1200 }).notNull(),
+    contactReply: varchar("contact_reply", { length: 120 }),
+    pagePath: varchar("page_path", { length: 240 }),
+    conferenceId: varchar("conference_id", { length: 48 }),
+    schoolId: varchar("school_id", { length: 64 }),
+    userId: text("user_id"),
+    submitterHash: varchar("submitter_hash", { length: 64 }).notNull(),
+    emailNotified: boolean("email_notified").notNull().default(false),
+    status: varchar("status", { length: 24 }).notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_feedback_created").on(t.createdAt)]
+);

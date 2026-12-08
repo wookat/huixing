@@ -391,7 +391,8 @@ html:has(.hx-map-fs) {
 }
 
 html:has(.hx-map-fs) header.sticky,
-html:has(.hx-map-fs) nav.fixed {
+html:has(.hx-map-fs) nav.fixed,
+html:has(.hx-map-fs) .hx-feedback-fab {
   z-index: 1 !important;
   pointer-events: none !important;
 }

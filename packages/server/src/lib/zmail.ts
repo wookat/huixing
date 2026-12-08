@@ -262,3 +262,74 @@ export async function sendMatchRadarAlertEmail(params: {
     idempotencyKey: params.idempotencyKey,
   });
 }
+
+export async function sendUserFeedbackAlertEmail(params: {
+  to: string;
+  feedbackId: string;
+  categoryLabelZh: string;
+  content: string;
+  contactReply?: string | null;
+  pagePath?: string | null;
+  conferenceId?: string | null;
+  schoolLabelZh?: string | null;
+  createdAtIso: string;
+}) {
+  const safeCategory = escapeHtml(params.categoryLabelZh);
+  const safeContent = escapeHtml(params.content).replace(/\n/g, "<br/>");
+  const safeContact = escapeHtml(params.contactReply || "未留联系方式（匿名建议）");
+  const safePage = escapeHtml(params.pagePath || "/");
+  const safeConf = escapeHtml(params.conferenceId || "未指定");
+  const safeSchool = escapeHtml(params.schoolLabelZh || "未选择/未登录");
+
+  const subject = `[会行 · 用户建议] [${params.categoryLabelZh}] ${params.content.replace(/\s+/g, " ").slice(0, 36)}`;
+  const text = [
+    `会行 · HuiXing 收到一条新的用户建议反馈`,
+    `----------------------------------------`,
+    `反馈编号：${params.feedbackId}`,
+    `反馈类型：${params.categoryLabelZh}`,
+    `提交时间：${params.createdAtIso}`,
+    `来源页面：${params.pagePath || "/"}`,
+    `当前会议：${params.conferenceId || "未指定"}`,
+    `学校/身份：${params.schoolLabelZh || "未选择/未登录"}`,
+    `用户联系方式：${params.contactReply || "未留联系方式"}`,
+    `----------------------------------------`,
+    `详细内容：`,
+    params.content,
+    `----------------------------------------`,
+    `https://huixing.zalize.com`,
+  ].join("\n");
+
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<body style="margin:0;padding:28px 16px;background:#f5f7fa;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color:#111827;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #e5eaf1;">
+    <div style="font-size:12.5px;font-weight:700;color:#006ce4;margin-bottom:8px;">会行 · HuiXing · 用户建议反馈通知</div>
+    <h1 style="margin:0 0 14px;font-size:19px;line-height:1.35;color:#111827;">[${safeCategory}] 收到一条新反馈</h1>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;color:#374151;">
+      <tr><td style="padding:5px 0;color:#6b7280;width:96px;">反馈编号</td><td style="padding:5px 0;font-family:monospace;">${escapeHtml(params.feedbackId)}</td></tr>
+      <tr><td style="padding:5px 0;color:#6b7280;">来源页面</td><td style="padding:5px 0;font-family:monospace;">${safePage}</td></tr>
+      <tr><td style="padding:5px 0;color:#6b7280;">当前会议</td><td style="padding:5px 0;">${safeConf}</td></tr>
+      <tr><td style="padding:5px 0;color:#6b7280;">高校/身份</td><td style="padding:5px 0;">${safeSchool}</td></tr>
+      <tr><td style="padding:5px 0;color:#6b7280;">用户联系</td><td style="padding:5px 0;font-weight:600;color:#111827;">${safeContact}</td></tr>
+      <tr><td style="padding:5px 0;color:#6b7280;">提交时间</td><td style="padding:5px 0;">${escapeHtml(params.createdAtIso)}</td></tr>
+    </table>
+    <div style="padding:14px 16px;border-radius:12px;background:#f5f7fa;border:1px solid #e5eaf1;font-size:14px;line-height:1.7;color:#111827;">
+      ${safeContent}
+    </div>
+    <p style="margin:18px 0 0;font-size:12px;color:#6b7280;">
+      该记录已同步写入 PostgreSQL <code>user_feedback</code> 表 · <a href="https://huixing.zalize.com" style="color:#006ce4;">huixing.zalize.com</a>
+    </p>
+  </div>
+</body>
+</html>`;
+
+  return sendViaZmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    lane: "high",
+    kind: "user_feedback",
+    idempotencyKey: `feedback-${params.feedbackId}`,
+  });
+}

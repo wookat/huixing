@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { CCF_CATALOG_STATS, CHINA_CITIES, OFFICIAL_COUNTRY_STANDARDS, UNIVERSITY_CATALOG_STATS } from "@anchorpass/playbooks";
 import { BrandMark } from "@anchorpass/ui";
+import { openFeedbackModal } from "@/components/FeedbackWidget";
+import { DEV_CONTACT } from "@/lib/dev-contact";
 
 export function SiteFooter() {
   const countryCount = Object.keys(OFFICIAL_COUNTRY_STANDARDS).filter((k) => k !== "XX").length;
@@ -58,6 +60,19 @@ export function SiteFooter() {
           <Link href="/about" className="text-ink-2 no-underline transition-colors hover:text-brand">
             关于会行与实时数据状态
           </Link>
+          <button
+            type="button"
+            onClick={() => openFeedbackModal()}
+            className="w-fit text-left font-semibold text-brand transition-colors hover:underline"
+          >
+            建议反馈 / 联系开发者 →
+          </button>
+          <span className="num text-[12px] text-ink-3">
+            开发期直连：微信 <strong className="font-mono text-ink-2">{DEV_CONTACT.wechat}</strong> ·{" "}
+            <a href={`mailto:${DEV_CONTACT.email}`} className="font-mono text-ink-2 hover:text-brand hover:underline">
+              {DEV_CONTACT.email}
+            </a>
+          </span>
         </div>
 
         <div className="flex flex-col gap-2 text-[12.5px] leading-relaxed text-ink-3">
