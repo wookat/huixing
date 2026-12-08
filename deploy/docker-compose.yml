@@ -1,0 +1,49 @@
+name: anchorpass
+
+services:
+  anchorpass-web:
+    image: anchorpass-web:prod
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: anchorpass-web
+    restart: unless-stopped
+    mem_limit: 512m
+    stop_grace_period: 20s
+    ports:
+      - "127.0.0.1:3090:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Shanghai
+    networks:
+      - default
+      - shared-db
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  anchorpass-cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    container_name: anchorpass-cloudflared
+    command: tunnel --no-autoupdate --protocol http2 run
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      anchorpass-web:
+        condition: service_healthy
+    networks:
+      - default
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  shared-db:
+    external: true

@@ -1,0 +1,29 @@
+# Dependencies & build outputs
+node_modules
+.next
+.turbo
+.oss-cache
+dist
+out
+coverage
+*.tsbuildinfo
+
+# Environment & secrets (keep *.env.example templates)
+.env
+.env.*
+!.env.example
+!deploy/.env.example
+
+# Logs & archives
+*.log
+*.tar.gz
+*.tgz
+
+# Internal agent planning notes
+docs/superpowers/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
