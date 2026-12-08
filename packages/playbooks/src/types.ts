@@ -364,6 +364,15 @@ export interface ConferencePlaybook {
   defaultNights: number;
   earlyBirdDeadline: string;
   officialUrl?: string;
+  /** IRCC 或目的国移民局备案的会议特别活动代码，例如 AAAI-27 的 27AAAI */
+  specialEventCode?: string;
+  /** 大会官方核验关键时间里程碑（Camera-Ready / 注册 / VAN 报送 / 展示上传等） */
+  keyMilestones?: Array<{
+    date: string;
+    labelZh: string;
+    detailZh: string;
+    category: "paper" | "registration" | "visa" | "presentation";
+  }>;
   isDynamicGenerated?: boolean;
   registrationUsd: {
     studentEarly: number;

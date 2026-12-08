@@ -7,6 +7,7 @@ import * as schoolForms from "./school-forms.ts";
 import * as icsExport from "./ics-export.ts";
 import * as confSchedule from "./conference-schedule.ts";
 import * as holidayCalendar from "./holiday-calendar.ts";
+import * as preflight from "./visa-upload-preflight.ts";
 
 function makeConf(countryCode: ConferencePlaybook["countryCode"], startDate = "2027-06-20"): ConferencePlaybook {
   return {
@@ -227,5 +228,127 @@ describe("Phase 0C web utilities", () => {
     pdf.addPage([595.28, 841.89]);
     const pdfBytes = await pdf.save();
     assert.equal(new TextDecoder().decode(pdfBytes.slice(0, 5)), "%PDF-");
+  });
+
+  it("emits AAAI-27 verified Camera-Ready, VAN & Underline milestones in ICS calendar without duplicating early bird", () => {
+    const aaaiConf = {
+      ...makeConf("CA", "2027-02-16"),
+      id: "aaai-2027",
+      shortName: "AAAI-27",
+      earlyBirdDeadline: "2026-12-15",
+      keyMilestones: [
+        { date: "2026-12-14", labelZh: "Camera-Ready 截稿", detailZh: "proceedings.aaai.org", category: "paper" as const },
+        { date: "2026-12-15", labelZh: "早鸟注册截止", detailZh: "$390", category: "registration" as const },
+        { date: "2027-01-10", labelZh: "VAN 签证申请号报送 AAAI 截止", detailZh: "Wufoo", category: "visa" as const },
+        { date: "2027-01-16", labelZh: "Underline.io 展示材料上传截止", detailZh: "Slides", category: "presentation" as const },
+      ],
+    };
+    const evs = icsExport.buildConferenceCalendarEvents(aaaiConf);
+    assert.ok(evs.some((e) => e.dt === "2026-12-14" && e.summary.includes("Camera-Ready")));
+    assert.ok(evs.some((e) => e.dt === "2027-01-10" && e.summary.includes("VAN")));
+    assert.ok(evs.some((e) => e.dt === "2027-01-16" && e.summary.includes("Underline")));
+    assert.equal(evs.filter((e) => e.dt === "2026-12-15").length, 1, "early bird must not duplicate");
+  });
+
+  it("runs 100% local Visa Upload Preflight Scanner accurately across size, extension, PDF magic, mixed orientation, XFA & scanner traces", async () => {
+    // 1. Valid single-page portrait PDF -> pass
+    const cleanPdf = await PDFDocument.create();
+    cleanPdf.addPage([595, 842]);
+    const cleanBytes = await cleanPdf.save();
+    const okRep = await preflight.inspectUploadBuffer({
+      name: "Enrollment_Cert.pdf",
+      bytes: cleanBytes,
+      profileId: "ircc_secure",
+    });
+    assert.equal(okRep.status, "pass");
+    assert.equal(okRep.pdfMeta?.pageCount, 1);
+    assert.ok(okRep.sha256Short.length >= 8);
+
+    // 2. Oversized > 4,000,000 B fails ircc_secure, passes ircc_portal size limit
+    const bigBytes = new Uint8Array(4_000_050);
+    bigBytes.set(cleanBytes.subarray(0, Math.min(cleanBytes.length, bigBytes.length)));
+    const bigSecure = await preflight.inspectUploadBuffer({
+      name: "Passport_All.pdf",
+      bytes: bigBytes,
+      profileId: "ircc_secure",
+    });
+    assert.equal(bigSecure.status, "fail");
+    assert.ok(bigSecure.issues.some((i) => i.code === "oversize"));
+
+    // 3. .zip blocked on ircc_secure
+    const zipRep = await preflight.inspectUploadBuffer({
+      name: "VisaDocs.zip",
+      bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00]),
+      profileId: "ircc_secure",
+    });
+    assert.equal(zipRep.status, "fail");
+    assert.ok(zipRep.issues.some((i) => i.code === "disallowed_extension"));
+
+    // 4. Corrupt non-PDF renamed .pdf -> fail
+    const badPdf = await preflight.inspectUploadBuffer({
+      name: "Broken.pdf",
+      bytes: new TextEncoder().encode("<html>Not a PDF</html>"),
+      profileId: "ircc_secure",
+    });
+    assert.equal(badPdf.status, "fail");
+    assert.ok(badPdf.issues.some((i) => i.code === "invalid_pdf_magic"));
+
+    // 5. Mixed portrait + landscape PDF -> warn
+    const mixPdf = await PDFDocument.create();
+    mixPdf.addPage([595, 842]); // portrait
+    mixPdf.addPage([842, 595]); // landscape
+    const mixBytes = await mixPdf.save();
+    const mixRep = await preflight.inspectUploadBuffer({
+      name: "Bank_Statement.pdf",
+      bytes: mixBytes,
+      profileId: "ircc_secure",
+    });
+    assert.equal(mixRep.status, "warn");
+    assert.equal(mixRep.pdfMeta?.mixedOrientation, true);
+    assert.ok(mixRep.issues.some((i) => i.code === "mixed_page_orientation"));
+
+    // 6. XFA "Please wait..." placeholder detection -> fail
+    const xfaSuffix = new TextEncoder().encode("\n% /XFA Please wait... If this message is not eventually replaced\n");
+    const xfaBytes = new Uint8Array(cleanBytes.length + xfaSuffix.length);
+    xfaBytes.set(cleanBytes);
+    xfaBytes.set(xfaSuffix, cleanBytes.length);
+    const xfaRep = await preflight.inspectUploadBuffer({
+      name: "IMM5257E.pdf",
+      bytes: xfaBytes,
+      profileId: "ircc_secure",
+    });
+    assert.equal(xfaRep.status, "fail");
+    assert.ok(xfaRep.issues.some((i) => i.code === "xfa_placeholder_only"));
+
+    // 7. CamScanner trace -> warn
+    const csSuffix = new TextEncoder().encode("\n% Producer: CamScanner intsig\n");
+    const csBytes = new Uint8Array(cleanBytes.length + csSuffix.length);
+    csBytes.set(cleanBytes);
+    csBytes.set(csSuffix, cleanBytes.length);
+    const csRep = await preflight.inspectUploadBuffer({
+      name: "Hukou_Scan.pdf",
+      bytes: csBytes,
+      profileId: "ircc_secure",
+    });
+    assert.equal(csRep.status, "warn");
+    assert.ok(csRep.pdfMeta?.scannerAppDetected?.includes("CamScanner"));
+
+    // 8. Digital photo resolution check
+    const lowImg = await preflight.inspectUploadBuffer({
+      name: "photo.jpg",
+      bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]),
+      profileId: "ircc_secure",
+      imageDims: { width: 200, height: 260 },
+    });
+    assert.equal(lowImg.status, "fail");
+    assert.ok(lowImg.issues.some((i) => i.code === "image_low_res"));
+
+    const goodImg = await preflight.inspectUploadBuffer({
+      name: "photo.jpg",
+      bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]),
+      profileId: "ircc_secure",
+      imageDims: { width: 600, height: 800 },
+    });
+    assert.equal(goodImg.status, "pass");
   });
 });

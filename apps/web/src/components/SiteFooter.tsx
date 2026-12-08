@@ -61,27 +61,50 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-col gap-2 text-[12.5px] leading-relaxed text-ink-3">
-          <strong className="text-[13px] font-semibold text-ink">数据出处</strong>
+          <strong className="text-[13px] font-semibold text-ink">开源仓库与数据引用</strong>
           <span>
-            • 会议目录同步自{" "}
+            • 本站开源仓库：{" "}
+            <a href="https://github.com/wookat/huixing" target="_blank" rel="noreferrer" className="text-brand hover:underline">
+              wookat/huixing
+            </a>{" "}
+            (MIT)
+          </span>
+          <span>
+            • 会议目录：{" "}
             <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noreferrer" className="text-brand hover:underline">
               ccfddl/ccf-deadlines
             </a>{" "}
             (MIT)
           </span>
           <span>
-            • 高校名录同步自{" "}
+            • 高校名录：{" "}
             <a href="https://github.com/roy-tian/cn-universities" target="_blank" rel="noreferrer" className="text-brand hover:underline">
               roy-tian/cn-universities
             </a>{" "}
             (Apache-2.0)
           </span>
-          <span>• 差标依据财政部《财行〔2013〕516 号》《财行〔2017〕434 号》</span>
+          <span>
+            • 加签参考：{" "}
+            <a href="https://github.com/Yuwangzhi/canada-conference-visa-skill" target="_blank" rel="noreferrer" className="text-brand hover:underline">
+              Yuwangzhi
+            </a>{" "}
+            (MIT) ·{" "}
+            <a href="https://github.com/Taron0323/canada-visitor-visa-skill" target="_blank" rel="noreferrer" className="text-brand hover:underline">
+              Taron0323
+            </a>
+          </span>
+          <Link href="/about#open-source-notices" className="text-ink-2 no-underline hover:text-brand hover:underline">
+            查看完整开源致谢与知识产权声明 →
+          </Link>
         </div>
       </div>
 
       <div className="border-t border-line px-5 py-4 text-center text-[12px] text-ink-3">
-        © 2026–2027 会行 · HuiXing（huixing.zalize.com）· 零护照原图收集 · 签证与费用请以目的国使领馆及官方平台最新页面为准
+        © 2026–2027 会行 · HuiXing（huixing.zalize.com ·{" "}
+        <a href="https://github.com/wookat/huixing" target="_blank" rel="noreferrer" className="text-brand hover:underline">
+          GitHub
+        </a>
+        ）· 零护照原图收集 · 尊重开源与原作者知识产权 · 签证与费用以官方最新通告为准
       </div>
     </footer>
   );

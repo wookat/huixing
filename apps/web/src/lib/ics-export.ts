@@ -29,9 +29,24 @@ export function buildConferenceCalendarEvents(conf: ConferencePlaybook): Calenda
       uid: `${conf.id}-early@anchorpass`,
       dt: conf.earlyBirdDeadline,
       summary: `[${conf.shortName}] 早鸟注册缴费截止`,
-      desc: `完成 ${conf.shortName} 注册并下载官方注册收据/邀请函。`,
+      desc: `完成 ${conf.shortName} 注册并保存官方注册收据/邀请函。`,
     },
   ];
+
+  // Append verified conference-specific milestones (e.g. AAAI-27 Camera-Ready, VAN reporting, Underline.io)
+  if (conf.keyMilestones && conf.keyMilestones.length > 0) {
+    conf.keyMilestones.forEach((m, idx) => {
+      if (m.category === "registration" && m.date === conf.earlyBirdDeadline) {
+        return;
+      }
+      events.push({
+        uid: `${conf.id}-ms-${idx}@anchorpass`,
+        dt: m.date,
+        summary: `[${conf.shortName}] ${m.labelZh}`,
+        desc: m.detailZh,
+      });
+    });
+  }
 
   if (cc === "CN") {
     events.push({

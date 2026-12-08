@@ -82,6 +82,11 @@ const CARD_CHECKLIST = [
     title: "确认实体卡带芯片且免外币转换费（勿只靠单标银联或纯虚拟卡）",
     sub: "海外会议网关多拒收单标银联；纯虚拟预付卡在酒店前台大概率无法刷押金。",
   },
+  {
+    id: "card-vpn-avs",
+    title: "付会议注册费若卡顿先关 VPN，遇「AVS mismatch」先查账单再重试",
+    sub: "AAA/IEEE 等海外支付网关开代理易超时；报错 AVS mismatch 时银行仍可能已扣临时预授权，核对未重复扣款后再切换卡种或联系银行核实账单地址。",
+  },
 ];
 
 const FX_CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "BRL", "HKD", "SGD"] as const;
@@ -90,7 +95,7 @@ export default function ForeignCardsChannelPage() {
   const { ctx, fxRates, checkState, toggleCheck } = useTrip();
   const conf = ctx.conference;
   const [fxCur, setFxCur] = useState<(typeof FX_CURRENCIES)[number]>("USD");
-  const [fxAmount, setFxAmount] = useState("350");
+  const [fxAmount, setFxAmount] = useState(String(conf.registrationUsd.studentEarly));
 
   const rate = fxRates.cnyPerUnit[fxCur] ?? fxRates.cnyPerUnit.USD;
   const convertedCny = Math.round((Number(fxAmount) || 0) * rate);

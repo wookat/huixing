@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   AAAI_2027_PLAYBOOK,
+  AAAI_2027_COMMUNITY_FIELD_NOTES,
+  AGENCY_FIVE_RED_LINES,
+  CANADA_FOUR_CODES_TABLE,
+  CANADA_POST_SUBMISSION_CHECKLIST,
+  CANADA_SECURE_ACCOUNT_SLOTS,
   CCF_CATALOG,
   CHINA_CITIES,
   DEEP_CITY_TRAVEL_GUIDES,
+  FIELD_GUIDE_ATTRIBUTIONS,
   findOfficialSchoolForms,
   getUniversityCampuses,
   OFFICIAL_SCHOOL_FORMS_DIRECTORY,
@@ -12,6 +18,7 @@ import {
   resolveConferencePlaybook,
   resolveVisaGuide,
   resolveVisaWindowPlaybook,
+  STUDENT_VISA_PITFALLS,
 } from "@anchorpass/playbooks";
 import { inferContext } from "./inference";
 
@@ -181,5 +188,30 @@ describe("Phase 0 playbooks factual & logic regressions", () => {
     });
     expect(jpFromNanchang[0]!.cityZh).toBe("上海");
     expect(jpFromNanchang[0]!.inJurisdiction).toBe(true);
+  });
+
+  it("absorbs verified AAAI-27 deadlines/fees, IRCC Secure Account rules, 13 student pitfalls, agency red lines, and community attributions", () => {
+    expect(AAAI_2027_PLAYBOOK.registrationUsd.studentEarly).toBe(390);
+    expect(AAAI_2027_PLAYBOOK.registrationUsd.studentLate).toBe(515);
+    expect(AAAI_2027_PLAYBOOK.specialEventCode).toBe("27AAAI");
+    expect(AAAI_2027_PLAYBOOK.keyMilestones?.length).toBeGreaterThanOrEqual(5);
+    expect(AAAI_2027_PLAYBOOK.keyMilestones?.some((m) => m.date === "2026-12-14" && m.labelZh.includes("Camera-Ready"))).toBe(true);
+    expect(AAAI_2027_PLAYBOOK.keyMilestones?.some((m) => m.date === "2027-01-10" && m.labelZh.includes("VAN"))).toBe(true);
+
+    const caVisa = resolveVisaWindowPlaybook(AAAI_2027_PLAYBOOK, "加拿大签证申请中心（全国任选）");
+    expect(caVisa.fileRuleZh).toContain("IRCC Secure Account");
+    expect(caVisa.fileRuleZh).toContain("4,000,000");
+    expect(JSON.stringify(caVisa.hardcoreDocs)).toContain("27AAAI");
+    expect(JSON.stringify(caVisa.hardcoreDocs)).toContain("IMM 0104");
+    expect(JSON.stringify(caVisa.hardcoreDocs)).toContain("Biometrics: Not applicable");
+
+    expect(CANADA_FOUR_CODES_TABLE).toHaveLength(4);
+    expect(CANADA_SECURE_ACCOUNT_SLOTS).toHaveLength(9);
+    expect(CANADA_POST_SUBMISSION_CHECKLIST).toHaveLength(5);
+    expect(STUDENT_VISA_PITFALLS).toHaveLength(13);
+    expect(AGENCY_FIVE_RED_LINES).toHaveLength(5);
+    expect(AAAI_2027_COMMUNITY_FIELD_NOTES.length).toBeGreaterThanOrEqual(5);
+    expect(FIELD_GUIDE_ATTRIBUTIONS.some((a) => a.url?.includes("Yuwangzhi/canada-conference-visa-skill") && a.repoSlug === "Yuwangzhi/canada-conference-visa-skill" && a.copyrightNotice?.includes("2026"))).toBe(true);
+    expect(FIELD_GUIDE_ATTRIBUTIONS.some((a) => a.url?.includes("Taron0323/canada-visitor-visa-skill") && a.repoSlug === "Taron0323/canada-visitor-visa-skill" && Boolean(a.copyrightNotice))).toBe(true);
   });
 });

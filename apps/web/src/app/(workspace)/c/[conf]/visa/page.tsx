@@ -18,6 +18,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import {
+  CANADA_POST_SUBMISSION_CHECKLIST,
   CHINA_CITIES,
   rankVisaCentersFromOrigin,
   resolveConsulateDistrict,
@@ -26,6 +27,7 @@ import {
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 import { VisaCenterMap, type VisaOriginPoint } from "@/components/VisaCenterMap";
 import { VisaStatusToggle } from "@/components/VisaStatusToggle";
+import { VisaUploadPreflightTool } from "@/components/VisaUploadPreflightTool";
 import { Button } from "@/components/ui/button";
 import { ChecklistItem } from "@/components/ui/checklist-item";
 import { CityCombobox } from "@/components/ui/combobox";
@@ -492,6 +494,13 @@ export default function Window2VisaWaitingPage() {
             <p className="pl-6 text-ink-2">{visaPb.fileRuleZh}</p>
           </section>
 
+          {/* 100% Browser-Local Visa Upload Preflight Scanner (Zero file upload to server!) */}
+          {needsVisa ? (
+            <VisaUploadPreflightTool
+              defaultProfile={conf.countryCode === "CA" ? "ircc_secure" : "general_pack"}
+            />
+          ) : null}
+
           {/* Clean Vertical Timeline */}
           <div className="relative flex flex-col gap-3.5 pl-6 before:absolute before:top-4 before:bottom-4 before:left-[9px] before:w-[2px] before:bg-line">
             {visaPb.timelineNodes.map((node, idx) => {
@@ -588,6 +597,47 @@ export default function Window2VisaWaitingPage() {
               );
             })}
           </div>
+
+          {/* Canada Post-Submission 5-Evidence Closing Checklist */}
+          {conf.countryCode === "CA" ? (
+            <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--sh-sm)] sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[14.5px] font-bold text-ink">
+                    网申递交当天 · 5 大必存凭证核对单（DIY 与中介代办通用）
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-ink-2">
+                    切勿因刚提交显示 <code className="rounded bg-subtle px-1 font-mono text-[11px]">Biometrics: Not applicable</code> 而漏录指纹；拿齐 5 证才算真正闭环。
+                  </p>
+                </div>
+                <span className="num rounded-full bg-brand-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-brand">
+                  {CANADA_POST_SUBMISSION_CHECKLIST.filter((e) => checkState[`v2-ca-ev-${conf.id}-${e.id}`]).length} /{" "}
+                  {CANADA_POST_SUBMISSION_CHECKLIST.length}
+                </span>
+              </div>
+              <div className="divide-y divide-line">
+                {CANADA_POST_SUBMISSION_CHECKLIST.map((ev) => {
+                  const key = `v2-ca-ev-${conf.id}-${ev.id}`;
+                  return (
+                    <ChecklistItem
+                      key={ev.id}
+                      checked={Boolean(checkState[key])}
+                      onToggle={() => toggleCheck(key)}
+                      title={
+                        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
+                          <span>{ev.titleZh}</span>
+                          <span className="num rounded bg-subtle px-1.5 py-0.5 font-mono text-[10.5px] text-ink-3">
+                            {ev.codeHintEn}
+                          </span>
+                        </span>
+                      }
+                      description={`${ev.whyCriticalZh} 行动：${ev.actionZh}`}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </div>
 
         {/* RIGHT COLUMN: Large Sticky Interactive Embassy / VAC Route Map */}

@@ -58,6 +58,48 @@ export default function DisclaimerPage() {
             </p>
           </section>
 
+          <section className="flex flex-col gap-2 text-[14px] leading-relaxed text-ink-2">
+            <h2 className="text-[16px] font-bold text-ink">四、开源仓库引用、第三方许可与知识产权声明</h2>
+            <p>
+              会行（HuiXing）在 <a href="https://github.com/wookat/huixing" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">github.com/wookat/huixing</a> 以 MIT 协议开源，严格遵守上游开源许可协议并尊重所有社区作者的知识产权：
+            </p>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5">
+              <li>
+                <strong className="text-ink">加拿大参会签证与本地预检参考仓库：</strong>
+                <a href="https://github.com/Yuwangzhi/canada-conference-visa-skill" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                  Yuwangzhi/canada-conference-visa-skill
+                </a>{" "}
+                （MIT License，Copyright (c) 2026 canada-conference-visa-skill contributors）与{" "}
+                <a href="https://github.com/Taron0323/canada-visitor-visa-skill" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                  Taron0323/canada-visitor-visa-skill
+                </a>{" "}
+                （原作者 @Taron0323 鹈鹕哥版权所有，本站仅作公开知识参考与显式链接引用），以及 <strong className="text-ink">@pZ7vk</strong> 及 AAAI-27 参会群同学整理的《AAAI-27 参会群聊信息整理（2026-12-03）》。
+              </li>
+              <li>
+                <strong className="text-ink">基础开源数据集：</strong>
+                <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                  ccfddl/ccf-deadlines
+                </a>{" "}
+                (MIT)、
+                <a href="https://github.com/roy-tian/cn-universities" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                  roy-tian/cn-universities
+                </a>{" "}
+                (Apache-2.0) 与{" "}
+                <a href="https://github.com/Hipo/university-domains-list" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                  Hipo/university-domains-list
+                </a>{" "}
+                (MIT)。完整第三方许可全文载于仓库根目录{" "}
+                <a href="https://github.com/wookat/huixing/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" className="font-mono text-[12.5px] font-semibold text-brand hover:underline">
+                  THIRD_PARTY_NOTICES.md
+                </a>{" "}
+                与 <Link href="/about#open-source-notices" className="font-semibold text-brand hover:underline">关于会行 · 开源声明</Link>。
+              </li>
+              <li>
+                如任何权利人或原作者对署名方式、链接展示或内容范围有任何意见，欢迎通过 GitHub Issue（<a href="https://github.com/wookat/huixing/issues" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">wookat/huixing/issues</a>）联系我们，我们将在第一时间尊重并按要求修订或移除。
+              </li>
+            </ul>
+          </section>
+
           <div className="flex flex-wrap gap-2.5 pt-2">
             <Link
               href="/wiki/policies"

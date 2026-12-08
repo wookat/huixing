@@ -36,6 +36,7 @@ import { BudgetPanel } from "@/components/BudgetPanel";
 import { ConferenceDateRangePicker } from "@/components/ConferenceDateRangePicker";
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 import { VenueHotelsMap, type VenueMapHotelPin } from "@/components/VenueHotelsMap";
+import { VisaFieldGuidePanel } from "@/components/VisaFieldGuidePanel";
 import { VisaStatusToggle } from "@/components/VisaStatusToggle";
 import {
   Collapsible,
@@ -111,6 +112,7 @@ export default function Window1PrepBudgetPage() {
   const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
   const [backfillOpen, setBackfillOpen] = useState(Boolean(customHotelNightlyCny));
   const [identityOpen, setIdentityOpen] = useState(false);
+  const [docGroupTab, setDocGroupTab] = useState<"core" | "advanced">("core");
   const [previewKind, setPreviewKind] = useState<ExportableDocKind | null>(null);
   const [busyDocKey, setBusyDocKey] = useState<string | null>(null);
 
@@ -207,24 +209,36 @@ export default function Window1PrepBudgetPage() {
               sub: "国内参会无需邀请函办签证，订好可退酒店后即可提交校内出差申请。",
             },
           ]
-        : [
-            {
-              key: `v2-reg-${conf.id}-1`,
-              title: `完成早鸟注册并保存 Paid Invoice（学生早鸟 $${conf.registrationUsd.studentEarly}）`,
-              sub: "外币网关通常只认实体 Visa / Mastercard；若支付页超时请暂时关闭网络代理重试。",
-            },
-            {
-              key: `v2-reg-${conf.id}-2`,
-              title:
-                conf.id === "aaai-2027"
-                  ? "申请官方签证邀请函（AAAI 前置要求：需填免费取消酒店名称与入住退房日期）"
-                  : "提交官方签证邀请函申请并核对护照拼音、Paper ID 与准确会期",
-              sub:
-                conf.id === "aaai-2027"
-                  ? "收到邀请函后逐字核对护照拼音与 Special Event Code（如 27AAAI）。"
-                  : "收到 PDF 后立即核对姓名拼音、场馆地址与会期，发现拼写误差第一时间联系组委会更正。",
-            },
-          ],
+        : conf.id === "aaai-2027"
+          ? [
+              {
+                key: `v2-reg-${conf.id}-cr`,
+                title: "12/14 (AoE) 前在 proceedings.aaai.org 提交 Camera-Ready（非 OpenReview）",
+                sub: "正文 7 页 + 致谢/参考文献 ≤ 2 页；禁 Type 3 字体与 \\resizebox；无 Appendix（完整版放 arXiv）。",
+              },
+              {
+                key: `v2-reg-${conf.id}-1`,
+                title: `12/15 前完成早鸟注册（学生 $${conf.registrationUsd.studentEarly} 含会员，逾期 +$125）并存「注册 3 件套」`,
+                sub: "必存：① Paid Invoice；② 确认邮件打印 PDF（打印前必点「显示图片」出 Logo 与 QR Ticket！）；③ 账户摘要。若付款转圈请先关 VPN。",
+              },
+              {
+                key: `v2-reg-${conf.id}-2`,
+                title: "申请官方签证邀请函并逐字核对护照拼音与 27AAAI（严禁私改/PS 邀请函！）",
+                sub: "需填免费取消酒店与入住退房日期；如信息有误须走大会官方表单重开。递签拿到 V3 开头 VAN 后务必于 2027-01-10 前报送 AAAI Wufoo 表单。",
+              },
+            ]
+          : [
+              {
+                key: `v2-reg-${conf.id}-1`,
+                title: `完成早鸟注册并保存 Paid Invoice（学生早鸟 $${conf.registrationUsd.studentEarly}）`,
+                sub: "外币网关通常只认实体 Visa / Mastercard；若支付页超时请暂时关闭网络代理重试。",
+              },
+              {
+                key: `v2-reg-${conf.id}-2`,
+                title: "提交官方签证邀请函申请并核对护照拼音、Paper ID 与准确会期",
+                sub: "收到 PDF 后立即核对姓名拼音、场馆地址与会期，发现拼写误差第一时间联系组委会更正，严禁私改官方文件。",
+              },
+            ],
     [conf.earlyBirdDeadline, conf.id, conf.registrationUsd.studentEarly, isDomestic]
   );
 
@@ -1248,8 +1262,40 @@ export default function Window1PrepBudgetPage() {
                       </div>
                     </Collapsible>
 
-                    <div className="mt-4 grid grid-cols-1 gap-3">
-                      {VISA_DOCUMENT_CATALOG.map((doc) => {
+                    {/* Group Switcher: Core 4 vs Advanced Student/Sponsor/Agency 4 (zero scroll bloat!) */}
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          {
+                            id: "core" as const,
+                            label: `核心必用文档 (${VISA_DOCUMENT_CATALOG.filter((d) => (d.group ?? "core") === "core").length})`,
+                          },
+                          {
+                            id: "advanced" as const,
+                            label: `父母资助 / 资金链 / 实习 / 中介红线 (${VISA_DOCUMENT_CATALOG.filter((d) => d.group === "advanced").length})`,
+                          },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setDocGroupTab(tab.id)}
+                          className={cn(
+                            "hx-tactile h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors",
+                            docGroupTab === tab.id
+                              ? "border-brand bg-brand-soft text-brand"
+                              : "border-line bg-subtle/40 text-ink-2 hover:bg-subtle hover:text-ink"
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 gap-3">
+                      {VISA_DOCUMENT_CATALOG.filter(
+                        (d) => (d.group ?? "core") === docGroupTab
+                      ).map((doc) => {
                         const busyDocx = busyDocKey === `${doc.kind}:docx`;
                         const busyPdf = busyDocKey === `${doc.kind}:pdf`;
                         return (
@@ -1310,6 +1356,9 @@ export default function Window1PrepBudgetPage() {
                     </div>
                   </section>
                 ) : null}
+
+                {/* 4. Structured Field Guide, 13 Student Pitfalls, Agency Red Lines & AAAI-27 Intel */}
+                {!isDomestic ? <VisaFieldGuidePanel conference={conf} /> : null}
               </div>
             ) : null}
 

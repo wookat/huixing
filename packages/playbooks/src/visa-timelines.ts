@@ -328,9 +328,11 @@ export function resolveVisaWindowPlaybook(
       isVisaFreeOrDomestic: false,
       cycleSummaryZh: "IRCC 线上审理 + VFS 录指纹 + 寄护照贴签（常规共需 4 – 7 周）",
       deadlineHintZh: isAaai
-        ? "建议不晚于会前 8 周递交网申，并预留 2027 春节快递停运缓冲（护照回手死线 2027-02-04）"
+        ? "递签拿到 V3 开头 VAN 后须于 2027-01-10 前上报 AAAI；并预留 2027 春节快递停运缓冲（护照回手死线 2027-02-04）"
         : "建议不晚于会前 7–8 周完成 IRCC 网申并尽快预约 VFS 采指纹",
-      fileRuleZh: "IRCC 官方以你在门户内回答问卷后生成的个人 Document Checklist 为最终法律清单；GCKey 单栏 PDF ≤ 4 MB；出签前切勿购买不可退机票。",
+      fileRuleZh: isAaai
+        ? "铁律：AAAI-27 官方 IRCC Info-Letter 明确指示走 IRCC Secure Account（GCKey），不要误走新版 IRCC Portal！IMM 5257 须在桌面版 Adobe Acrobat Reader 填完点 Validate 生成条码（切勿压平），单栏保守 ≤ 4,000,000 Bytes（禁 .zip）；出签前切勿购买不可退机票。"
+        : "IRCC 官方以你在门户内回答问卷后生成的个人 Document Checklist 为最终法律清单；IRCC Secure Account（GCKey）单栏严格 ≤ 4 MB（保守 4,000,000 Bytes，禁 .zip）；出签前切勿购买不可退机票。",
       officialPortalLabel: "IRCC 加拿大官方网申门户 (canada.ca)",
       officialPortalUrl: "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/business.html",
       officialChecklistSourceZh: "加拿大移民、难民及公民部 IRCC (canada.ca)",
@@ -340,41 +342,43 @@ export function resolveVisaWindowPlaybook(
           id: "ca-forms",
           tier: "official_mandatory",
           critical: true,
-          officialCode: "IMM 5257 / IMM 5645",
-          titleZh: "官方申请表（IRCC Portal 电子填报或 GCKey IMM 5257）+ IMM 5645 家庭信息表",
-          detailZh: "按实填报教育、科研与父母/配偶信息；如涉及政府/军警背景或系统要求，另填 IMM 5257 Schedule 1。",
-          sourceRefZh: "IRCC 官方必交表单 (canada.ca)",
+          officialCode: "IMM 5257 / 5645 or 5707 / 0104",
+          titleZh: "官方申请表 IMM 5257 + 家庭信息表（5645/5707 二选一）+ 教育就业表 IMM 0104",
+          detailZh:
+            "IMM 5257 必须用桌面版 Adobe Acrobat Reader 打开填报并点 Validate 生成条码页（切勿用浏览器/Mac 预览或 Print-to-PDF 压平）；家庭信息表按本人 IRCC 清单提交 5645 或 5707 其中之一（无配偶/无子女声明须按实签字）；中国大陆申请常附 IMM 0104（原 5884E）逐月衔接教育、实习与出入境史。",
+          sourceRefZh: "IRCC 官方必交表单 & AAAI-27 IRCC Info-Letter (canada.ca)",
           sourceUrl: "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/apply-visitor-visa.html",
           cautionZh: isAaai
-            ? "若使用新版 IRCC Portal，在 Special Event Information 栏填写大会 Special Event Code（如 27AAAI）；使用 GCKey 则在 Purpose 选 Other 并填入活动码。"
-            : "确认会议是否获 IRCC 备案 Special Event Code，如有务必按官方邀请函指引准确填入。",
+            ? "关键防错：走 IRCC Secure Account（GCKey），问卷目的选 Other；IMM 5257 的 DETAILS OF VISIT TO CANADA 必须填 1a) Purpose = Other、1b) Other = 27AAAI（仅写在解释信不能替代 1b 栏！）。"
+            : "确认会议是否获 IRCC 备案 Special Event Code，如有务必按官方 IRCC Info-Letter 走对应通道并在 1b 栏准确填入活动码。",
         },
         {
           id: "ca-passport",
           tier: "official_mandatory",
           critical: true,
-          titleZh: "有效护照彩色扫描件（信息页 + 全部签证/出入境章页）+ 合规电子照",
-          detailZh: "护照有效期须覆盖完整拟停留期，清晰彩色扫描个人资料页与历次出入境章/签证页；准备 6 个月内白底电子证件照。",
+          titleZh: "有效护照非空白页彩色扫描件 + 近 6 个月无修图白底电子照",
+          detailZh: "护照仅需彩色扫描信息页 + 全部有签证/出入境章的非空白页合并为 < 4 MB 单 PDF（勿扫整本空白页，十年出入境史可在「移民局 12367」小程序精准查核）；电子照须 6 个月内无美颜/无 AI 精修原图。",
           sourceRefZh: "IRCC 官方身份材料要求 (canada.ca)",
         },
         {
           id: "ca-conf",
           tier: "official_mandatory",
           critical: true,
-          officialCode: "Business Visitor Proof",
-          titleZh: "大会官方签证邀请函 + 注册缴费收据 (Paid Receipt) + 论文录用通知",
+          officialCode: "Purpose of Travel",
+          titleZh: "大会官方签证邀请函 + 注册 3 件套（Paid Invoice / 含图邮件 PDF / 摘要）+ 录用通知",
           detailZh: isAaai
-            ? "合并 AAAI 官方签证邀请函（含 Special Event Code 与会期地点）、Paid Receipt 注册收据、录用邮件与去匿名论文首页（明确不进入加拿大劳动力市场）。"
-            : `合并 ${conference.shortName} 官方签证邀请函、Paid Receipt 注册缴费收据、录用通知与论文首页（证明纯短期学术交流）。`,
+            ? "合并 AAAI 官方签证邀请函（含 27AAAI 与会期场馆）、Paid Invoice、注册确认邮件打印 PDF（打印前必点「显示图片」出 Logo 与 QR Ticket）、注册系统摘要页、录用邮件与去匿名论文首页。"
+            : `合并 ${conference.shortName} 官方签证邀请函、Paid Receipt 注册缴费收据、录用通知与论文首页（证明纯短期学术交流，不进入加拿大劳动力市场）。`,
           sourceRefZh: "IRCC Business Visitor 官方清单 (canada.ca)",
+          cautionZh: "严禁 PS 或篡改任何官方邀请函（AAAI 会向 IRCC 报送注册与 VAN 名单，私改即虚假陈述）；信息有误须走大会官方渠道重开。",
         },
         {
           id: "ca-funds",
           tier: "official_mandatory",
           critical: true,
           officialCode: "Proof of Financial Support",
-          titleZh: "资金证明（近 3–6 个月银行活期流水 / 存款证明 / 校方或导师资助函）",
-          detailZh: "提交中英文银行近 3–6 个月活期流水（体现日常收支或资助入账，避免递签前突击转入不明大额资金）；公费/课题组出资附导师或校方正式资助信。",
+          titleZh: "分层资金证明（去敏导师/学校资助函 + 无打开密码银行流水 + 父母补充资助与资金链）",
+          detailZh: "建议采用「学校/课题组覆盖核心学术差旅 + 本人活期流水与父母资产提供补充兜底」清晰分层；银行流水必须导出「无打开密码」PDF；若涉及理财赎回转存定期或大额入账，附《资金链与防重复计算说明》；全日制学生无个人社保/个税如实写明即可，切勿冒用父母税单。",
           sourceRefZh: "IRCC Financial Support 官方要求 (canada.ca)",
         },
         {
@@ -382,8 +386,8 @@ export function resolveVisaWindowPlaybook(
           tier: "official_mandatory",
           critical: true,
           officialCode: "BIL Biometrics",
-          titleZh: "生物识别采集（收到 BIL 后本人赴就近加拿大 VFS 签证中心录指纹）",
-          detailZh: "在线缴费 CAD $185（签证费 $100 + 指纹费 $85）后约 1–3 天收到 BIL，30 天内携带护照原件、BIL 打印件、预约信与 VAC 同意书赴全国 11 城任一 VFS 中心采指纹（10 年内有效可免重录）。",
+          titleZh: "生物识别采集（切勿被初期「Biometrics: Not applicable」误导！）",
+          detailZh: "在线缴费 CAD $185（签证费 $100 + 指纹费 $85）后账户初期常短暂显示 Biometrics: Not applicable，这绝不代表免指纹！通常 1–3 天内下发 BIL（30 天有效），须本人携带护照原件、BIL、预约信与同意书赴全国 11 城任一 VFS 录指纹（未录指纹前 IRCC 不会开始实质审理）。",
           sourceRefZh: "IRCC Biometrics & VFS Global (vfsglobal.ca)",
           sourceUrl: "https://visa.vfsglobal.com/chn/en/can/",
         },
@@ -391,43 +395,45 @@ export function resolveVisaWindowPlaybook(
           id: "ca-ties-study",
           tier: "recommended_support",
           officialCode: "Proof of Ties",
-          titleZh: "在读/在职证明与准假信（学院鲜章）+ 学信网英文《学籍在线验证报告》",
-          detailZh: "IRCC 审理重点核查回国约束力（Ties to Home Country）：高校盖章中英文在读/在职准假证明 + 学信网官方英文报告 + 学生证/成绩单。",
+          titleZh: "在读/在职准假证明 + 学信网英文学籍报告 + 官方双语成绩单 + 有效户籍证明",
+          detailZh: "IRCC 审理重点核查归国约束力：高校盖章中英文在读准假信 + 学信网英文报告 + 官方中英文成绩单（如有导师姓名更佳）+ 有效集体户籍证明（过期户口迁移证不可代替，上海等城市可用「随申办」电子户籍证明）；只读权限 PDF 切勿去保护。",
           sourceRefZh: "IRCC 审理评估标准 · 高校本硕博实务核验",
         },
         {
           id: "ca-cil-itinerary",
           tier: "recommended_support",
           officialCode: "Client Information",
-          titleZh: "归国约束力说明信 (Client Information Letter) + 英文逐日行程单 + 免费取消酒店单",
-          detailZh: "可在下方直接生成 Word/PDF 合并上传至 Client Information 栏；写清录用事实、未毕业学业绑定、资金来源与明确返程日，酒店日期须与邀请函对齐。",
+          titleZh: "归国约束力说明信 (Client Information Letter) + 未出票英文行程单 + 免费取消酒店单",
+          detailZh: "可在下方直接生成 Word/PDF 合并上传至 Client Information 栏；行程单对未购机票一律标注 Proposed / Planned (Unbooked)；单人递签的免费取消酒店单尽量只填本人护照拼音。",
           sourceRefZh: "IRCC Client Information 补充材料实务",
-          cautionZh: "IRCC 明确不要求提前购买不可退机票，请仅提交未出票行程计划 + 可免费取消酒店确认单。",
+          cautionZh: "IRCC 明确不要求提前购买不可退机票，切勿把未购航班写成 Booked/Confirmed。",
         },
       ],
       timelineNodes: [
         {
           id: "ca-n1",
-          stepLabel: "节点 1 · IRCC 官网提交网申与缴费（CAD $185）",
-          badgeText: "IRCC Portal / GCKey",
+          stepLabel: "节点 1 · IRCC Secure Account 提交网申、本地预检与缴费（CAD $185）",
+          badgeText: isAaai ? "GCKey · 1b 填 27AAAI" : "IRCC Secure Account",
           badgeTone: "brand",
           bodyZh: isAaai
-            ? "在 canada.ca 完成注册并填写线上问卷生成个人清单；如走新版 IRCC Portal 可直接填 Special Event Code（如 27AAAI），如走 GCKey 则单栏 PDF 严格 ≤ 4 MB。外币信用卡缴 CAD $185（签证 $100 + 指纹 $85）后立刻保存提交确认单。"
-            : "在 canada.ca 完成在线填报并上传合并清晰的英文/双语 PDF，外币卡缴 CAD $185（签证 $100 + 指纹 $85）并留存 Submission Confirmation。",
+            ? "按 AAAI-27 官方 IRCC Info-Letter 登录 IRCC Secure Account（GCKey，切勿走错到新版 Portal）；IMM 5257 桌面 Adobe 点 Validate 后选 1a=Other / 1b=27AAAI；上传前先用上方「纯本地预检器」查清 ≤ 4,000,000 B、无打开密码、无压平；缴 CAD $185 后立即存齐 5 大凭证并上报 VAN！"
+            : "在 canada.ca 完成在线填报，上传前用上方本地预检器确认单栏 ≤ 4,000,000 B 且无打开密码；外币卡缴 CAD $185（签证 $100 + 指纹 $85）后立刻保存缴费回执、Submission Confirmation 与申请编号（VAN）。",
           highlightsZh: [
-            "GCKey 每栏上传文件须 ≤ 4 MB，中文证明须附完整英文翻译",
-            isAaai ? "递交后保存申请编号（如 VXXXXXXXXX）备大会核验或催签用" : "保存缴费收据与 IRCC 申请编号 PDF",
+            "单栏文件严格 ≤ 4,000,000 Bytes（禁 .zip），IMM 5257 切勿打印压平",
+            isAaai
+              ? "递交当天即拿到 V3 开头 VAN，务必于 2027-01-10 前填报 AAAI Wufoo 表单并截图存档"
+              : "保存官方缴费回执、Submission Confirmation、VAN 与后续 UCI",
           ],
         },
         {
           id: "ca-n2",
-          stepLabel: "节点 2 · 收 BIL 后预约就近 VFS 录指纹（递签后 1–3 天）",
-          badgeText: "全国 11 城 VFS 不限户籍",
-          badgeTone: "brand",
-          bodyZh: "收到 Biometrics Instruction Letter (BIL，30 天内有效) 后，按右侧地图选择全国 11 个 VFS 中心中最近的一家预约现场采集指纹（跨省无限制）。",
+          stepLabel: "节点 2 · 紧盯 BIL 下发并赴就近 VFS 录指纹（递签后 1–3 天）",
+          badgeText: "未录指纹不启动审理",
+          badgeTone: "warn",
+          bodyZh: "切勿被刚交完显示的「Biometrics: Not applicable」迷惑！每天登录 IRCC Messages 查收 BIL（30 天有效），收到当天按右侧地图选择全国 11 城最近一家 VFS 现场录指纹（不限户籍）。",
           highlightsZh: [
             "必带：护照原件+首页复印件、BIL 打印件、VFS 预约信、服务同意书",
-            "录完务必保管好 ICR 收据与护照背面条码贴纸（后续寄护照贴签必需）",
+            "录完务必保管好 ICR 收据与护照背面条码贴纸（后续寄护照贴签必需），同时记录下发的 UCI",
           ],
         },
         {
