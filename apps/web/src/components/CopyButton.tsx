@@ -84,7 +84,7 @@ export function CopyButton({
       onClick={handleClick}
       style={style}
       className={cn(
-        "inline-grid h-8 place-items-center rounded-[9px] border px-3 text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97]",
+        "inline-grid h-8 shrink-0 place-items-center whitespace-nowrap rounded-[9px] border px-3 text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97]",
         copied
           ? "border-ok bg-ok text-white"
           : "border-line-strong bg-surface text-ink hover:bg-subtle",
